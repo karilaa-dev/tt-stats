@@ -410,8 +410,7 @@ function useWrappedSlides({ data, name, season, savedAt }: StoryProps) {
       t("Top platform"),
       data.tiktok > data.instagram ? "TikTok" : "Instagram",
     ])
-  if (inline?.sends)
-    rows.push([t("Inline video messages"), number(inline.sends)])
+  if (inline?.sends) rows.push([t("Sent in chats"), number(inline.sends)])
   const title = t(season.complete ? "Total downloads" : "Downloads so far")
   const majority = data.downloads / 2
   const mixTitle =
@@ -541,7 +540,7 @@ function useWrappedSlides({ data, name, season, savedAt }: StoryProps) {
   if (inline?.sends)
     slides.push({
       id: "inline",
-      title: t("Straight to the chat"),
+      title: t("Sent in chats"),
       content: (
         <>
           <strong
@@ -553,8 +552,8 @@ function useWrappedSlides({ data, name, season, savedAt }: StoryProps) {
           <p>
             {t(
               inline.sends === 1
-                ? "video sent with @ttgrab in Telegram’s inline mode."
-                : "times you sent a video with @ttgrab in Telegram’s inline mode."
+                ? "video you sent with @ttgrab."
+                : "videos you sent with @ttgrab."
             )}
           </p>
           {inline.videos != null && inline.sends > 1 && (

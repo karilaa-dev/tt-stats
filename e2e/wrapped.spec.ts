@@ -59,15 +59,16 @@ test("the profile invites the owner, then loads and replays their Wrapped on dem
     "Your busiest day",
     "Your longest streak",
     "@demo",
-    "Straight to the chat",
+    "Sent in chats",
     "Great minds scroll alike",
     "6 other people downloaded this",
     "Your early finds",
   ]) {
     await dialog.getByRole("button", { name: "Next", exact: true }).click()
     await expect(active).toContainText(text)
-    if (text === "Straight to the chat") {
+    if (text === "Sent in chats") {
       await expect(active.locator("strong")).toHaveText("8")
+      await expect(active).toContainText("videos you sent with @ttgrab.")
       await expect(active).toContainText("Different videos · 6")
     }
     if (text === "Great minds scroll alike")
@@ -91,7 +92,7 @@ test("the profile invites the owner, then loads and replays their Wrapped on dem
   await expect(dialog.getByRole("img")).not.toContainText("@demo")
   await expect(dialog.getByRole("img")).not.toContainText("Alex Example")
   await expect(dialog.getByRole("img")).toHaveAccessibleName(
-    "@ttgrab Wrapped 2026, Downloads 27, Videos 19, Images 5, Audio 3, Active days 6, Longest streak 6 days, Busiest day Aug 6 · 6 saves, Top platform TikTok, Inline video messages 8, Videos in common 12"
+    "@ttgrab Wrapped 2026, Downloads 27, Videos 19, Images 5, Audio 3, Active days 6, Longest streak 6 days, Busiest day Aug 6 · 6 saves, Top platform TikTok, Sent in chats 8, Videos in common 12"
   )
   await dialog.getByRole("button", { name: "Save card" }).focus()
   await page.keyboard.press("ArrowLeft")
@@ -317,7 +318,7 @@ test("legacy and short recaps omit unavailable statistics", async ({
   await markers.last().click()
   const card = dialog.getByRole("img")
   await expect(card).toHaveAccessibleName(/Busiest day Aug 6 · 6 saves$/u)
-  await expect(card).not.toContainText(/Inline|in common|Top platform/u)
+  await expect(card).not.toContainText(/Sent in chats|in common|Top platform/u)
 })
 
 test("inline sends remain visible when a distinct count is unavailable", async ({
@@ -335,7 +336,7 @@ test("inline sends remain visible when a distinct count is unavailable", async (
   })
   await page.goto("/wrapped-2026")
   const dialog = page.getByRole("dialog", { name: "@ttgrab Wrapped 2026" })
-  await dialog.getByRole("button", { name: /Straight to the chat/u }).click()
+  await dialog.getByRole("button", { name: /Sent in chats/u }).click()
   const active = dialog.locator('[data-active="true"]')
   await expect(active.locator("strong")).toHaveText("2")
   await expect(active).not.toContainText(/Different videos|every time/u)

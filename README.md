@@ -317,7 +317,7 @@ card** creates a PNG in the browser without account or creator names. It include
 the media breakdown, streak and videos in common alongside the main totals. In
 development, fake-data mode uses December 15 so the story can be tested anytime.
 
-**Straight to the chat** counts video messages sent through @ttgrab in
+**Sent in chats** counts video messages sent through @ttgrab in
 Telegram’s inline mode. Sending the same video twice counts as two sends
 and one distinct video. The distinct count appears only when every sent video
 has a stable post ID. These sends already count toward the download total.

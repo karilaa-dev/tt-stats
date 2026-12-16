@@ -135,19 +135,15 @@ export const messages = {
     uk: "Перше завантаження — {0}.",
   },
   "so far": { ru: "с начала года", uk: "з початку року" },
-  "Inline video messages": {
-    ru: "Видео в инлайн-режиме",
-    uk: "Відео в інлайн-режимі",
-  },
-  "Straight to the chat": { ru: "Прямо в чат", uk: "Просто в чат" },
+  "Sent in chats": { ru: "Отправлено в чаты", uk: "Надіслано в чати" },
   "Different videos": { ru: "Разных видео", uk: "Різних відео" },
-  "video sent with @ttgrab in Telegram’s inline mode.": {
-    ru: "Столько видео вы отправили через @ttgrab в инлайн-режиме Telegram.",
-    uk: "Стільки відео ви надіслали через @ttgrab в інлайн-режимі Telegram.",
+  "video you sent with @ttgrab.": {
+    ru: "Столько видео вы отправили через @ttgrab.",
+    uk: "Стільки відео ви надіслали через @ttgrab.",
   },
-  "times you sent a video with @ttgrab in Telegram’s inline mode.": {
-    ru: "Столько раз вы отправляли видео через @ttgrab в инлайн-режиме Telegram.",
-    uk: "Стільки разів ви надсилали відео через @ttgrab в інлайн-режимі Telegram.",
+  "videos you sent with @ttgrab.": {
+    ru: "Столько видео вы отправили через @ttgrab.",
+    uk: "Стільки відео ви надіслали через @ttgrab.",
   },
   "A different video every time!": {
     ru: "Каждый раз новое видео!",
