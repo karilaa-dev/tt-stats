@@ -50,15 +50,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (checkedLaunch.current || !session.isFetchedAfterMount || !data) return
     checkedLaunch.current = true
-    void autoLoginWithTelegram(data)
-      .then((loggedIn) => {
-        if (loggedIn)
-          return client.invalidateQueries({ queryKey: queryKeys.session() })
-      })
-      .catch(() => {
-        // Leave manual login available if the launch exchange fails.
-      })
-  }, [client, data, session.isFetchedAfterMount])
+    autoLoginWithTelegram(data)
+  }, [data, session.isFetchedAfterMount])
   const identity = `${data?.user?.id ?? ""}:${data?.admin ?? false}`
   const [cacheIdentity, setCacheIdentity] = useState<string | null>(null)
   useEffect(() => {

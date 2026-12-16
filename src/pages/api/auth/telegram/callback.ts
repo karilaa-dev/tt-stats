@@ -4,8 +4,11 @@ import { telegramLoginFailureDetails } from "@/lib/auth/diagnostics"
 import { WRAPPED_PATH } from "@/lib/stats/types"
 import {
   LOGIN_COOKIE,
+  USER_COOKIE,
+  USER_SESSION_SECONDS,
   loginTransactions,
-  setUserSession,
+  createUserSession,
+  sessionCookieOptions,
 } from "@/lib/auth/session"
 export const GET: APIRoute = async ({ cookies, url, redirect }) => {
   const token = cookies.get(LOGIN_COOKIE)?.value
@@ -26,7 +29,15 @@ export const GET: APIRoute = async ({ cookies, url, redirect }) => {
         303
       )
     const user = await finishTelegramLogin(url, transaction)
-    await setUserSession(cookies, url, user)
+    const session = await createUserSession(
+      user,
+      cookies.get(USER_COOKIE)?.value
+    )
+    cookies.set(
+      USER_COOKIE,
+      session,
+      sessionCookieOptions(url.protocol === "https:", USER_SESSION_SECONDS)
+    )
     return redirect(transaction.returnTo ?? destination, 303)
   } catch (error) {
     console.error(

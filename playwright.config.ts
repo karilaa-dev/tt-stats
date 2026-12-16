@@ -24,7 +24,6 @@ export default defineConfig({
       DB_URL:
         process.env.TEST_DB_URL ??
         "postgresql://test:test@127.0.0.1:1/browser_test",
-      BOT_TOKEN: "12345:browser_test_bot",
       TELEGRAM_OAUTH_CLIENT_ID: "",
       TELEGRAM_OAUTH_CLIENT_SECRET: "",
     },

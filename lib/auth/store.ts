@@ -56,17 +56,6 @@ export async function removeSession(token: string) {
     [hashToken(token)]
   )
 }
-// Keep replay markers separate from OAuth cookie hashes, with the same cleanup.
-export async function claimMiniAppLogin(hash: string, seconds: number) {
-  await ensureWebsiteSchema()
-  const result = await getAuthPool().query(
-    `INSERT INTO tt_stats_web.login_transactions(token_hash, payload, expires_at)
-     VALUES ($1, '{}', now() + $2 * interval '1 second') ON CONFLICT DO NOTHING`,
-    [`mini-app:${hashToken(hash)}`, seconds]
-  )
-  return result.rowCount === 1
-}
-
 export const loginTransactions = {
   async set(token: string, payload: LoginTransaction, milliseconds: number) {
     await ensureWebsiteSchema()
