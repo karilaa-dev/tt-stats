@@ -302,6 +302,15 @@ describe("official Telegram OIDC", () => {
       telegramUserFromClaims({ id: Number.MAX_SAFE_INTEGER + 1 })
     ).toThrow()
   })
+  it("uses the public stats domain for Telegram login by default", () => {
+    expect(
+      getOAuthEnv({
+        TELEGRAM_OAUTH_CLIENT_ID: "1",
+        TELEGRAM_OAUTH_CLIENT_SECRET: "secret",
+        NODE_ENV: "production",
+      })?.origin
+    ).toBe("https://stats.ttgrab.app")
+  })
   it("requires a safe canonical origin and server credentials", () => {
     expect(
       getOAuthEnv({

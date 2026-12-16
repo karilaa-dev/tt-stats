@@ -31,6 +31,20 @@ END $$;
 CREATE INDEX IF NOT EXISTS website_sessions_expiry ON tt_stats_web.sessions(expires_at);
 CREATE INDEX IF NOT EXISTS website_sessions_user ON tt_stats_web.sessions(telegram_id);
 DO $$ BEGIN
+  IF to_regclass('tt_stats_web.wrapped_recaps') IS NULL THEN
+    CREATE TABLE tt_stats_web.wrapped_recaps (
+      telegram_id BIGINT NOT NULL REFERENCES tt_stats_web.users(telegram_id) ON DELETE CASCADE,
+      recap_year INTEGER NOT NULL,
+      generated_at TIMESTAMPTZ NOT NULL,
+      payload JSONB NOT NULL,
+      PRIMARY KEY (telegram_id, recap_year),
+      CHECK (generated_at >= make_timestamptz(recap_year, 12, 1, 0, 0, 0, 'UTC')
+        AND generated_at < make_timestamptz(recap_year + 1, 2, 1, 0, 0, 0, 'UTC'))
+    );
+    REVOKE ALL ON TABLE tt_stats_web.wrapped_recaps FROM PUBLIC;
+  END IF;
+END $$;
+DO $$ BEGIN
   IF to_regclass('tt_stats_web.login_transactions') IS NULL THEN
     CREATE TABLE tt_stats_web.login_transactions (
   token_hash TEXT PRIMARY KEY,

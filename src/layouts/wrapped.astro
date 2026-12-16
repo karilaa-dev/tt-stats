@@ -1,0 +1,36 @@
+---
+import Layout from "@/src/layouts/base.astro"
+import { localeFromRequest } from "@/lib/i18n/locale"
+import { translate } from "@/lib/i18n/translate"
+import { WRAPPED_PATH, WRAPPED_YEAR } from "@/lib/stats/types"
+
+const locale = localeFromRequest(Astro.cookies, Astro.request)
+const title = `@ttgrab Wrapped ${WRAPPED_YEAR}`
+const description =
+  "Which videos did you discover before everyone else? See your top finds, longest streak and year in downloads with @ttgrab."
+const preview = translate(description, locale)
+const url = new URL(WRAPPED_PATH, Astro.site).href
+const image = new URL(`${WRAPPED_PATH}.png`, Astro.site).href
+---
+
+<Layout {title} {description}>
+  <Fragment slot="head">
+    <link rel="canonical" href={url} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="@ttgrab" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={preview} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={preview} />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image:alt" content={title} />
+  </Fragment>
+  <slot />
+</Layout>

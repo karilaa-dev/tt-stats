@@ -15,6 +15,7 @@ export interface LoginTransaction {
   nonce: string
   verifier: string
   redirectUri: string
+  returnToWrapped?: boolean
 }
 export const randomToken = () => randomBytes(32).toString("base64url")
 export async function createUserSession(user: TelegramUser, previous?: string) {

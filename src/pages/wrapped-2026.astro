@@ -1,0 +1,21 @@
+---
+import WrappedLayout from "@/src/layouts/wrapped.astro"
+import WrappedIsland from "@/components/pages/wrapped-island"
+import { getPrincipal } from "@/lib/auth/session"
+import { localeFromRequest } from "@/lib/i18n/locale"
+import { wrappedSeason } from "@/lib/stats/wrapped"
+
+const season = wrappedSeason()
+const principal = await getPrincipal(Astro.cookies)
+const locale = localeFromRequest(Astro.cookies, Astro.request)
+---
+
+<WrappedLayout>
+  <WrappedIsland
+    client:load
+    {season}
+    {locale}
+    {principal}
+    login={Astro.url.searchParams.get("login")}
+  />
+</WrappedLayout>

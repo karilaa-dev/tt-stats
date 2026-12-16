@@ -17,6 +17,11 @@ import {
 } from "@/lib/auth/session"
 import { hashToken } from "@/lib/auth/store"
 import {
+  saveWrapped,
+  readSavedWrapped,
+  summarizeWrapped,
+} from "@/lib/stats/wrapped"
+import {
   cacheKey,
   cachedQuery,
   cachedBatch,
@@ -84,6 +89,36 @@ describe.runIf(run)("website database storage", () => {
         )
       ).rows[0].display_name
     ).toBe("Preserved")
+  })
+  it("keeps the latest in-season recap per owner across restarts and cache cleanup", async () => {
+    await initializeWebsiteSchema(pool)
+    await pool.query(
+      "INSERT INTO tt_stats_web.users(telegram_id, display_name) VALUES (76, 'Wrapped owner')"
+    )
+    const data = summarizeWrapped(
+      [{ day: 20454, videos: 3, albums: 0, audio: 0, tiktok: 3, instagram: 0 }],
+      null
+    )!
+    const december = Date.UTC(2026, 11, 10)
+    const january = Date.UTC(2027, 0, 1)
+    await expect(
+      saveWrapped("76", data, december, pool)
+    ).resolves.toMatchObject({ season: { complete: false } })
+    expect(await readSavedWrapped("78", second)).toBeNull()
+    const latest = await saveWrapped(
+      "76",
+      { ...data, downloads: 4, videos: 4, inline: { sends: 3, videos: 2 } },
+      january,
+      second
+    )
+    await saveWrapped("76", data, december, pool)
+    await expect(
+      saveWrapped("76", data, Date.UTC(2027, 1, 1), pool)
+    ).rejects.toThrow("closed")
+    await initializeWebsiteSchema(pool)
+    await cleanWebsiteStorage(pool)
+    expect(await readSavedWrapped("76", second)).toEqual(latest)
+    expect(latest.season).toEqual({ year: 2026, complete: true })
   })
   it("reports incompatible existing tables without replacing them", async () => {
     await pool.query(

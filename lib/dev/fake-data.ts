@@ -20,6 +20,7 @@ import type {
   UserStats,
   UserActivity,
   UserActivityRange,
+  Wrapped,
 } from "@/lib/stats/types"
 import type { PopularVideos } from "@/lib/media/types"
 
@@ -65,6 +66,8 @@ const fakeUsers: Record<string, UserStats> = {
     fileMode: false,
     downloads: "42",
     images: "7",
+    audio: "3",
+    uniqueVideos: "29",
   },
 }
 
@@ -340,8 +343,8 @@ export function getFakeUserStats(userId: string): UserStats | null {
   return user
     ? {
         ...user,
-        audio: "84",
-        uniqueVideos: "1280",
+        audio: user.audio ?? "84",
+        uniqueVideos: user.uniqueVideos ?? "1280",
         firstDownloadAt: FAKE_NOW_EPOCH - 31_622_400,
         latestDownloadAt: FAKE_NOW_EPOCH - 3600,
         activity: Array.from({ length: 31 }, (_, index) => ({
@@ -351,6 +354,50 @@ export function getFakeUserStats(userId: string): UserStats | null {
         })),
       }
     : null
+}
+
+// The 27 demo downloads span six consecutive UTC days in August 2026.
+export function getFakeUserWrapped(userId: string): Wrapped | null {
+  if (!fakeUsers[userId]) return null
+  const firstDay = Math.floor(fakeDownloads.at(-1)!.downloadedAt! / 86400)
+  return {
+    downloads: 27,
+    videos: 19,
+    albums: 5,
+    audio: 3,
+    tiktok: 18,
+    instagram: 6,
+    firstDay,
+    activeDays: 6,
+    bestDay: { day: firstDay + 1, count: 6 },
+    streak: { start: firstDay, days: 6 },
+    creator: { username: "demo", platform: "tiktok", count: 18 },
+    inline: { sends: 8, videos: 6 },
+    sharedVideos: new Set(
+      fakeDownloads
+        .filter(
+          (video) =>
+            video.mediaKind === "video" &&
+            video.videoId &&
+            Number(video.otherUniqueChats) > 0
+        )
+        .map((video) => video.videoId)
+    ).size,
+    videoHighlights: [6, 5, 4].map((index) => {
+      const video = fakeDownloads[index]!
+      return {
+        platform: "tiktok",
+        videoId: video.videoId!,
+        downloadId: video.id,
+        url: video.canonicalUrl,
+        day: Math.floor(video.downloadedAt! / 86400),
+        otherUsers: Number(video.otherUniqueChats),
+        laterUsers: index === 6 ? 2 : Number(video.otherUniqueChats),
+        first: video.isFirstDownloader === true,
+        ...(video.isFirstDownloader ? { leadSeconds: 42 * 60 } : {}),
+      }
+    }),
+  }
 }
 
 export function getFakeUserActivity(

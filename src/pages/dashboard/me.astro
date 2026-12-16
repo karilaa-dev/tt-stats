@@ -2,9 +2,15 @@
 import Layout from "@/src/layouts/base.astro"
 import Dashboard from "@/components/pages/me-island"
 import { dashboardPageProps } from "@/lib/page-data"
+import { getPrincipal } from "@/lib/auth/session"
+import { hasSavedWrapped, wrappedSeason } from "@/lib/stats/wrapped"
 const props = await dashboardPageProps(Astro)
+const season = wrappedSeason()
+const { user } = await getPrincipal(Astro.cookies)
+const archivedOwner =
+  !season && user && (await hasSavedWrapped(user.id)) ? user.id : null
 ---
 
 <Layout title="My profile · @ttgrab Stats">
-  <Dashboard client:load {...props} />
+  <Dashboard client:load {...props} {season} {archivedOwner} />
 </Layout>

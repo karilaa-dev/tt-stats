@@ -7,6 +7,7 @@ import {
 import { initializeWebsiteSchema } from "@/lib/db/website"
 import { canReadMedia } from "@/lib/media/access"
 import { getUserActivityRaw } from "@/lib/stats/user-activity"
+import { getUserWrappedRaw } from "@/lib/stats/wrapped"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { cancellableQuery } from "@/lib/db/cancellation"
 import { DatabaseTask, withDatabaseTask } from "@/lib/tasks/server"
@@ -46,6 +47,188 @@ const windowEnd = Math.floor(now / 3600) * 3600
 let pool: Pool
 
 integration("PostgreSQL statistics queries", () => {
+  it("builds Wrapped from one account's in-year events through the current second", async () => {
+    const client = await pool.connect()
+    try {
+      await client.query("BEGIN")
+      const db = client as unknown as Pool
+      const start = Date.UTC(2026, 0, 1) / 1000
+      const end = Date.UTC(2027, 0, 1) / 1000
+      await client.query(
+        "INSERT INTO users(user_id) VALUES (998080), (998081), (998082)"
+      )
+      await client.query(`INSERT INTO video_details(pk_id, platform, platform_video_id, creator_username)
+        VALUES (998080, 'tiktok', '998080', '@Demo'), (998081, 'instagram', 'reel', 'demo')`)
+      await client.query(
+        `INSERT INTO videos(user_id, video_details_id, downloaded_at, shared_link, media_kind, delivery_surface)
+        VALUES (998080, 998080, $1::bigint - 1, 'old', 'video', 'chat'),
+          (998080, 998080, $1, 'post', 'video', 'chat'),
+          (998080, 998081, $1, 'album', 'images', 'chat'),
+          (998080, NULL, $1::bigint + 86400, 'legacy', 'video', 'chat'),
+          (998080, 998080, NULL, 'undated', 'video', 'chat'),
+          (998081, 998080, $1, 'another account', 'video', 'chat')`,
+        [start]
+      )
+      await client.query(
+        `INSERT INTO music(user_id, downloaded_at, video_id)
+        VALUES (998080, $1::bigint + 1, 998080), (998080, $2::bigint - 1, 998082),
+          (998080, $2, 998080), (998081, $1, 998080)`,
+        [start, end]
+      )
+      const day = start / 86400
+      expect(
+        await getUserWrappedRaw("998080", 2026, db, start * 1000)
+      ).toMatchObject({
+        downloads: 2,
+        activeDays: 1,
+        creator: null,
+      })
+      expect(
+        await getUserWrappedRaw("998080", 2026, db, (end + 10) * 1000)
+      ).toEqual({
+        downloads: 5,
+        videos: 2,
+        audio: 2,
+        albums: 1,
+        tiktok: 3,
+        instagram: 1,
+        firstDay: day,
+        activeDays: 3,
+        bestDay: { day, count: 3 },
+        streak: { start: day, days: 2 },
+        creator: { username: "demo", platform: "tiktok", count: 2 },
+        sharedVideos: 1,
+        videoHighlights: [
+          {
+            platform: "tiktok",
+            videoId: "998080",
+            downloadId: expect.stringMatching(/^\d+$/u),
+            url: "https://www.tiktok.com/@Demo/video/998080",
+            day,
+            otherUsers: 1,
+            laterUsers: 1,
+            first: false,
+          },
+        ],
+      })
+      expect(await getUserWrappedRaw("998082", 2026, db)).toBeNull()
+      // Inline is a subset of the same downloads, scoped to the sender.
+      await client.query(
+        `INSERT INTO videos(user_id, video_details_id, downloaded_at, shared_link, media_kind, delivery_surface)
+        VALUES (998082, 998080, $1, 'one', 'video', 'inline'),
+          (998082, 998080, $1, 'repeat', 'video', 'inline'),
+          (998082, 998081, $1, 'different', 'video', 'inline'),
+          (998082, 998080, $1, 'ordinary download', 'video', 'chat'),
+          (998082, 998081, $1, 'image post', 'images', 'inline'),
+          (998080, 998080, $1, 'another sender', 'video', 'inline'),
+          (998082, NULL, $1::bigint+1, 'legacy', 'video', 'inline'),
+          (998082, 998080, $2, 'next year', 'video', 'inline')`,
+        [start, end]
+      )
+      expect(
+        await getUserWrappedRaw("998082", 2026, db, start * 1000)
+      ).toMatchObject({
+        downloads: 5,
+        videos: 4,
+        inline: { sends: 3, videos: 2 },
+      })
+      expect(
+        (await getUserWrappedRaw("998082", 2026, db, (end + 1) * 1000))?.inline
+      ).toEqual({ sends: 4, videos: null })
+    } finally {
+      await client.query("ROLLBACK")
+      client.release()
+    }
+  })
+
+  it("ranks distinct people in the recap year and verifies first discoveries across all time", async () => {
+    const client = await pool.connect()
+    try {
+      await client.query("BEGIN")
+      const start = Date.UTC(2026, 0, 1) / 1000
+      await client.query(`INSERT INTO users(user_id)
+        VALUES (998090), (998091), (998092), (998093), (998094), (-998090), (0)
+        ON CONFLICT DO NOTHING`)
+      await client.query(`INSERT INTO video_details(pk_id, platform, platform_video_id, canonical_link)
+        VALUES (998090, 'instagram', 'best', 'https://www.instagram.com/reel/best/?share=private'),
+          (998091, 'tiktok', '998091', 'https://vm.tiktok.com/expires/'),
+          (998092, 'tiktok', '998092', NULL), (998093, 'instagram', 'solo', NULL)`)
+      await client.query(
+        `INSERT INTO videos(user_id, video_details_id, downloaded_at, shared_link, media_kind, delivery_surface)
+         SELECT person, post, $1::bigint + delta, 'private share', kind, 'chat'
+         FROM (VALUES
+           (998091,998090,-1,'video'), (998094,998090,-1,'video'), (998090,998090,1,'video'),
+           (998091,998090,2,'video'), (998092,998090,3,'video'),
+           (998093,998090,4,'video'), (998093,998090,5,'video'),
+           (998094,998090,6,'video'),
+           (998090,998091,86400,'video'), (998090,998091,86401,'video'),
+           (998092,998091,86402,'video'), (998092,998091,86403,'video'),
+           (998093,998091,86404,'video'), (-998090,998091,86405,'video'),
+           (0,998091,86406,'video'), (998094,998091,86407,'images'),
+           (998094,998091,31536000,'video'),
+           (998090,998092,90000,'video'), (998091,998092,NULL,'video'),
+           (998092,998092,90001,'video'), (998093,998092,90002,'video'),
+           (998094,998092,90003,'video'),
+           (998090,998093,91000,'video')
+         ) v(person,post,delta,kind)`,
+        [start]
+      )
+      await client.query(
+        "UPDATE videos SET shared_link='https://tiktok.com/@creator/video/998091?tracking=expired' WHERE user_id=998090 AND video_details_id=998091"
+      )
+      const read = (seconds: number) =>
+        getUserWrappedRaw(
+          "998090",
+          2026,
+          client as unknown as Pool,
+          (start + seconds) * 1000
+        )
+      expect((await read(1))?.videoHighlights).toEqual([])
+      const recap = await read(31536001)
+      expect(recap?.sharedVideos).toBe(3)
+      expect(recap?.videoHighlights).toMatchObject([
+        {
+          platform: "instagram",
+          videoId: "best",
+          url: "https://www.instagram.com/reel/best/",
+          day: start / 86400,
+          otherUsers: 4,
+          laterUsers: 2,
+          first: false,
+        },
+        { videoId: "998092", otherUsers: 3, laterUsers: 3, first: false },
+        {
+          platform: "tiktok",
+          videoId: "998091",
+          url: "https://www.tiktok.com/@creator/video/998091",
+          day: start / 86400 + 1,
+          otherUsers: 2,
+          laterUsers: 2,
+          first: true,
+          leadSeconds: 2,
+        },
+      ])
+      expect(recap?.videoHighlights[0]).not.toHaveProperty("leadSeconds")
+      // A post that wins all three highlights should only appear once.
+      await client.query(
+        "DELETE FROM videos WHERE video_details_id = 998090 AND downloaded_at < $1",
+        [start]
+      )
+      expect((await read(31536001))?.videoHighlights).toMatchObject([
+        {
+          videoId: "best",
+          first: true,
+          otherUsers: 4,
+          laterUsers: 4,
+          leadSeconds: 1,
+        },
+      ])
+    } finally {
+      await client.query("ROLLBACK")
+      client.release()
+    }
+  })
+
   it("merges audio and post downloads without ID collisions and compares audio independently", async () => {
     const client = await pool.connect()
     try {

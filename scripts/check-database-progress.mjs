@@ -52,10 +52,10 @@ try {
   })
   const base = `http://127.0.0.1:${port}`
   const headers = {
-    "X-Forwarded-Host": "tt-stats.karilaa.dev",
+    "X-Forwarded-Host": "stats.ttgrab.app",
     "X-Forwarded-Proto": "https",
     "X-Forwarded-Port": "443",
-    Origin: "https://tt-stats.karilaa.dev",
+    Origin: "https://stats.ttgrab.app",
   }
   let ready = false
   for (let attempt = 0; attempt < 100; attempt++) {

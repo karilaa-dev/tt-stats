@@ -25,6 +25,12 @@ const expected: Record<string, Record<string, string>> = {
     created_at: "timestamptz",
     expires_at: "timestamptz",
   },
+  wrapped_recaps: {
+    telegram_id: "int8",
+    recap_year: "int4",
+    generated_at: "timestamptz",
+    payload: "jsonb",
+  },
   login_transactions: {
     token_hash: "text",
     payload: "jsonb",
@@ -88,14 +94,16 @@ export async function inspectWebsiteSchema(
     }
   }
   const keys = await pool.query<{ table_name: string; column_name: string }>(`
-    SELECT t.relname AS table_name, a.attname AS column_name FROM pg_constraint c
+    SELECT t.relname AS table_name, string_agg(a.attname, ',' ORDER BY k.position) AS column_name FROM pg_constraint c
     JOIN pg_class t ON t.oid = c.conrelid JOIN pg_namespace n ON n.oid = t.relnamespace
-    JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = c.conkey[1]
-    WHERE n.nspname = 'tt_stats_web' AND c.contype = 'p' AND cardinality(c.conkey) = 1`)
+    CROSS JOIN LATERAL unnest(c.conkey) WITH ORDINALITY AS k(num, position)
+    JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.num
+    WHERE n.nspname = 'tt_stats_web' AND c.contype = 'p' GROUP BY t.relname`)
   for (const [table, column] of Object.entries({
     instagram_dead_notifications: "notification_key",
     users: "telegram_id",
     sessions: "token_hash",
+    wrapped_recaps: "telegram_id,recap_year",
     login_transactions: "token_hash",
     query_cache: "cache_key",
   })) {
@@ -120,14 +128,18 @@ export async function inspectWebsiteSchema(
     )
       throw new Error(`Incompatible website default: ${table}.${column}`)
   }
-  if ("sessions" in definitions) {
-    const reference = await pool.query(`SELECT 1 FROM pg_constraint c
-      WHERE c.conrelid = to_regclass('tt_stats_web.sessions') AND c.contype = 'f'
+  for (const table of ["sessions", "wrapped_recaps"]) {
+    if (!(table in definitions)) continue
+    const reference = await pool.query(
+      `SELECT 1 FROM pg_constraint c
+      WHERE c.conrelid = to_regclass($1) AND c.contype = 'f'
         AND c.confrelid = to_regclass('tt_stats_web.users') AND c.confdeltype = 'c'
         AND c.conkey = ARRAY[(SELECT attnum FROM pg_attribute WHERE attrelid = c.conrelid AND attname = 'telegram_id')]::smallint[]
-        AND c.confkey = ARRAY[(SELECT attnum FROM pg_attribute WHERE attrelid = c.confrelid AND attname = 'telegram_id')]::smallint[]`)
+        AND c.confkey = ARRAY[(SELECT attnum FROM pg_attribute WHERE attrelid = c.confrelid AND attname = 'telegram_id')]::smallint[]`,
+      [`tt_stats_web.${table}`]
+    )
     if (!reference.rows.length)
-      throw new Error("Incompatible website session user reference")
+      throw new Error(`Incompatible website ${table} user reference`)
   }
   if (Object.keys(definitions).length) {
     const access = await pool.query<{ allowed: boolean }>(
@@ -135,7 +147,7 @@ export async function inspectWebsiteSchema(
       coalesce(has_schema_privilege(current_user, to_regnamespace('tt_stats_web'), 'USAGE'), false)
       AND bool_and(coalesce(has_table_privilege(current_user, to_regclass('tt_stats_web.' || t), p), false)) AS allowed
       FROM unnest($1::text[]) AS t CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) AS p
-      WHERE (t = 'users' AND p <> 'DELETE') OR (t = 'sessions' AND p <> 'UPDATE')
+      WHERE (t IN ('users', 'wrapped_recaps') AND p <> 'DELETE') OR (t = 'sessions' AND p <> 'UPDATE')
         OR (t = 'login_transactions' AND p IN ('INSERT', 'DELETE')) OR t IN ('query_cache', 'instagram_dead_notifications')`,
       [Object.keys(definitions)]
     )

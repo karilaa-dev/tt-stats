@@ -51,11 +51,31 @@ try {
   }
   assert.ok(ready, "Production server must start")
   const headers = {
-    "X-Forwarded-Host": "tt-stats.karilaa.dev",
+    "X-Forwarded-Host": "stats.ttgrab.app",
     "X-Forwarded-Proto": "https",
     "X-Forwarded-Port": "443",
-    Origin: "https://tt-stats.karilaa.dev",
+    Origin: "https://stats.ttgrab.app",
   }
+  const latest = await fetch(`${base}/wrapped`, { headers, redirect: "manual" })
+  assert.equal(latest.status, 302)
+  const edition = latest.headers.get("location")
+  assert.match(edition, /^\/wrapped-\d{4}$/)
+  const recap = await fetch(base + edition, { headers })
+  assert.equal(recap.status, 200)
+  for (const page of [latest, recap]) {
+    const head = (await page.text()).split("</head>")[0]
+    assert.ok(
+      head.includes(`property="og:url" content="${headers.Origin}${edition}"`)
+    )
+    assert.ok(
+      head.includes(
+        `property="og:image" content="${headers.Origin}${edition}.png"`
+      )
+    )
+  }
+  const banner = await fetch(`${base}${edition}.png`, { headers })
+  assert.equal(banner.status, 200)
+  assert.match(banner.headers.get("content-type"), /^image\/png/)
   // No input means Astro sends no JSON content type, just like the browser.
   const response = await fetch(`${base}/_actions/getDashboardMeta`, {
     method: "POST",

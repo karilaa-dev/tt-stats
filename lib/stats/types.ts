@@ -13,6 +13,51 @@ export interface UserActivity {
   points: TimeSeriesPoint[]
   interval: "day" | "week" | "month"
 }
+export interface WrappedSeason {
+  year: number
+  complete: boolean
+}
+export const WRAPPED_YEAR = 2026
+export const WRAPPED_PATH = `/wrapped-${WRAPPED_YEAR}`
+export interface WrappedSnapshot {
+  season: WrappedSeason
+  generatedAt: number
+  data: Wrapped
+}
+export interface WrappedVideo {
+  platform: Exclude<DownloadPlatform, "all">
+  videoId: string
+  downloadId: string
+  url: string | null
+  day: number
+  otherUsers: number
+  laterUsers: number
+  first: boolean
+  /** Seconds to the next distinct personal account, for first discoveries. */
+  leadSeconds?: number
+}
+export interface Wrapped {
+  downloads: number
+  videos: number
+  albums: number
+  audio: number
+  tiktok: number
+  instagram: number
+  firstDay: number
+  activeDays: number
+  bestDay: { day: number; count: number }
+  streak: { start: number; days: number }
+  sharedVideos: number
+  /** Absent for older snapshots or no sends. Legacy posts can lack stable IDs. */
+  inline?: { sends: number; videos: number | null }
+  /** Overall, later downloaders and first discoveries, one entry per video. */
+  videoHighlights: WrappedVideo[]
+  creator: {
+    platform: Exclude<DownloadPlatform, "all">
+    username: string
+    count: number
+  } | null
+}
 export type SeriesMetric = (typeof SERIES_METRICS)[number]
 export type StatsDataset = (typeof STATS_DATASETS)[number]
 export type StatsJobStatus = "queued" | "running" | "succeeded" | "failed"

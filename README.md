@@ -95,7 +95,7 @@ Builds require no database connection. Use `bun run start` for production so the
 storage checks and cleanup worker run before the HTTP server starts.
 
 Website tables are `users`, `sessions`, `login_transactions`, `query_cache`,
-and `instagram_dead_notifications`.
+`wrapped_recaps`, and `instagram_dead_notifications`.
 Profiles contain the verified Telegram ID, display name, username, and first/last
 login times. Website users do not need a corresponding bot-owned `public.users`
 row. Session tokens are stored only as SHA-256 hashes. OAuth transactions expire
@@ -242,7 +242,9 @@ test server and are guarded by `RUN_PG_CRON_INTEGRATION=1`.
 - `/dashboard` — private-user and group overview
 - `/dashboard/analytics` — registration, video, and music time series
 - `/dashboard/detailed` — linkable scope and range filters
-- `/dashboard/me` — Telegram login, personal statistics, filtered history, and CSV export
+- `/dashboard/me` — Telegram login, personal statistics, seasonal Wrapped, filtered history, and CSV export
+- `/wrapped` — redirects to the latest edition, currently `/wrapped-2026`
+- `/wrapped-2026` — opens the viewer’s own @ttgrab Wrapped, with Telegram login if needed
 - `/admin` — Telegram access page for the configured administrator
 - `/dashboard/users` — admin-only user/group lookup, filtered history, and CSV export
 - `/dashboard/videos` — public most-downloaded videos by period, ranked by unique chats with public media previews
@@ -260,10 +262,10 @@ Configure `TELEGRAM_OAUTH_CLIENT_ID` and `TELEGRAM_OAUTH_CLIENT_SECRET` from
 signing algorithm. Register the website origin and the exact callback URL:
 
 ```text
-https://tt-stats.karilaa.dev/api/auth/telegram/callback
+https://stats.ttgrab.app/api/auth/telegram/callback
 ```
 
-`APP_ORIGIN` defaults to `https://tt-stats.karilaa.dev`. Set it consistently when
+`APP_ORIGIN` defaults to `https://stats.ttgrab.app`. Set it consistently when
 building and running a deployment on another domain. Local OAuth development
 may use an explicitly registered localhost HTTP callback; production requires
 HTTPS. The build needs no OAuth secret. Missing configuration leaves public
@@ -303,6 +305,52 @@ Logout revokes the session and its admin access. Sessions and OAuth transactions
 survive process restarts and are shared across instances. Rate limits and active
 query-progress records remain process-local. Auth queries use reserved connection
 capacity so a saturated statistics pool cannot block logout or cancellation.
+
+**@ttgrab Wrapped 2026** appears on My profile after Telegram login from
+December 1, 2026 through January 31, 2027 (UTC). Opening it generates a recap
+of personal video, image and audio downloads since January 1, 2026. **Images**
+counts downloaded image posts, with each multi-image post counted once. December
+shows the year to date. January covers the completed year, with a separate
+five-minute cache entry. The recap uses UTC days and ignores undated and
+future events. The invitation can be minimized for the current tab. **Save
+card** creates a PNG in the browser without account or creator names. It includes
+the media breakdown, streak and videos in common alongside the main totals. In
+development, fake-data mode uses December 15 so the story can be tested anytime.
+
+**Straight to the chat** counts video messages sent through @ttgrab in
+Telegram’s inline mode. Sending the same video twice counts as two sends
+and one distinct video. The distinct count appears only when every sent video
+has a stable post ID. These sends already count toward the download total.
+The recap has no information about recipients. The slide and PNG row appear
+only for recaps with recorded inline sends.
+
+**Copy Wrapped link** shares `/wrapped-2026` so the link keeps its year.
+`/wrapped` follows the latest edition with a temporary redirect. Both URLs
+use the same public 1200 × 630 banner and description for link previews. The deployed
+`APP_ORIGIN` supplies the canonical and image URLs at build time. Each visitor
+signs in to see their own recap. The first successful generation saves a
+private snapshot in `tt_stats_web.wrapped_recaps`. Opening it again can update
+that snapshot. From February 1, 2027 onward, only accounts with saved recaps
+can replay them from My profile or the direct link. December snapshots keep
+their year-to-date totals if the user never returned in January. Empty histories
+and failed requests do not create archives. Cache cleanup leaves snapshots intact.
+Separate database owners should provision the table from `database/005_website.sql`
+and grant the application role SELECT, INSERT and UPDATE on it.
+
+Wrapped counts distinct videos the viewer and at least one other personal
+Telegram account downloaded in 2026. Each person counts once per video.
+Image posts, audio, groups and placeholder IDs are excluded from that count.
+Highlights cover the widest audience, the most people who first downloaded
+a video after the viewer, and the most popular video the viewer found first.
+Earlier downloaders who come back for another copy do not count as new viewers.
+“First on @ttgrab” checks all recorded video downloads, including earlier years
+and group chats, ordering by timestamp and event ID. Missing or future timestamps
+prevent a first claim. The head start measures the time between the viewer's first
+save and the next distinct personal account's first save. When the two early
+finds are different videos, they share one slide. Each video appears once. Other downloaders
+remain anonymous. Opening a highlight checks whether its video is still
+available through the account's media proxy. **Watch here** plays cached
+videos on the site. TikTok links use desktop post URLs without share tokens.
 
 Users can read only their own account's records. Group records belong to the
 group ID and cannot be attributed to individual members from this schema.

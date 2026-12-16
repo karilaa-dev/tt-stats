@@ -41,7 +41,7 @@ const telegramFetch: oidc.CustomFetch = async (url, options) => {
 export function getOAuthEnv(source = process.env) {
   const id = source.TELEGRAM_OAUTH_CLIENT_ID?.trim()
   const secret = source.TELEGRAM_OAUTH_CLIENT_SECRET?.trim()
-  const origin = source.APP_ORIGIN?.trim() || "https://tt-stats.karilaa.dev"
+  const origin = source.APP_ORIGIN?.trim() || "https://stats.ttgrab.app"
   if (!id || !/^\d+$/u.test(id) || !secret) return null
   try {
     const url = new URL(origin)

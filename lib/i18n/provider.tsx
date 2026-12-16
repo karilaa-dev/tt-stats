@@ -44,11 +44,15 @@ export function LocaleProvider({
     document.documentElement.lang = locale
     const title = document.documentElement.dataset.pageTitle
     if (title) document.title = translate(title, locale)
-    const description = document.querySelector('meta[name="description"]')
-    description?.setAttribute(
-      "content",
-      translate("Download analytics for @ttgrab.", locale)
-    )
+    const description = document.documentElement.dataset.pageDescription
+    if (description) {
+      const content = translate(description, locale)
+      document
+        .querySelectorAll(
+          'meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]'
+        )
+        .forEach((tag) => tag.setAttribute("content", content))
+    }
   }, [locale])
   return (
     <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>

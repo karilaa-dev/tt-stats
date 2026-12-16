@@ -1,5 +1,205 @@
 // English source messages are the shared, typed dictionary keys.
 export const messages = {
+  "Your saved Wrapped": {
+    ru: "Ваш сохранённый Wrapped",
+    uk: "Ваш збережений Wrapped",
+  },
+  "Log in to view your own private recap.": {
+    ru: "Войдите, чтобы увидеть личные итоги года.",
+    uk: "Увійдіть, щоб побачити особисті підсумки року.",
+  },
+  "No saved Wrapped": {
+    ru: "Нет сохранённого Wrapped",
+    uk: "Немає збереженого Wrapped",
+  },
+  "Only recaps created in December 2026 or January 2027 are available.": {
+    ru: "Доступны только итоги, созданные в декабре 2026 или январе 2027 года.",
+    uk: "Доступні лише підсумки, створені в грудні 2026 або січні 2027 року.",
+  },
+  "Copy Wrapped link": {
+    ru: "Скопировать ссылку на Wrapped",
+    uk: "Скопіювати посилання на Wrapped",
+  },
+  "Everyone opens their own Wrapped.": {
+    ru: "Каждый увидит свой Wrapped.",
+    uk: "Кожен побачить свій Wrapped.",
+  },
+  "Link copied": { ru: "Ссылка скопирована", uk: "Посилання скопійовано" },
+  "Your most popular find": {
+    ru: "Ваша самая популярная находка",
+    uk: "Ваша найпопулярніша знахідка",
+  },
+  "Saved on {0}.": { ru: "Сохранено {0}.", uk: "Збережено {0}." },
+  "You were first on {0}.": {
+    ru: "Вы скачали видео первыми — {0}.",
+    uk: "Ви завантажили відео першими — {0}.",
+  },
+  "You downloaded it on {0}.": {
+    ru: "Вы скачали видео {0}.",
+    uk: "Ви завантажили відео {0}.",
+  },
+  "Open in {0}": {
+    ru: "Открыть в {0}",
+    uk: "Відкрити в {0}",
+  },
+  "Watch here": { ru: "Смотреть здесь", uk: "Дивитися тут" },
+  "Great minds scroll alike": {
+    ru: "Ваши ленты совпали",
+    uk: "Ваші стрічки збіглися",
+  },
+  "Videos you and other people downloaded in {0}.": {
+    ru: "Столько видео в {0} году скачали и вы, и другие люди.",
+    uk: "Стільки відео у {0} році завантажили і ви, й інші люди.",
+  },
+  "One video in common": {
+    ru: "Одно общее видео",
+    uk: "Одне спільне відео",
+  },
+  "Your early finds": {
+    ru: "Ваши ранние находки",
+    uk: "Ваші ранні знахідки",
+  },
+  "First on @ttgrab": {
+    ru: "Вы первые в @ttgrab",
+    uk: "Ви перші в @ttgrab",
+  },
+  "Your head start": {
+    ru: "Ваша фора",
+    uk: "Ваша фора",
+  },
+  "Personal record": {
+    ru: "Личный рекорд",
+    uk: "Особистий рекорд",
+  },
+  "Videos in common": {
+    ru: "Общие видео",
+    uk: "Спільні відео",
+  },
+  "That includes {0} who came after you.": {
+    ru: "Из них после вас — {0}.",
+    uk: "З них після вас — {0}.",
+  },
+  "Your record for a single video.": {
+    ru: "Ваш рекорд для одного видео.",
+    uk: "Ваш рекорд для одного відео.",
+  },
+  "Which videos did you discover before everyone else? See your top finds, longest streak and year in downloads with @ttgrab.":
+    {
+      ru: "Какие видео вы нашли раньше всех? Вспомните главные находки, самую длинную серию и весь год скачиваний с @ttgrab.",
+      uk: "Які відео ви знайшли раніше за всіх? Згадайте головні знахідки, найдовшу серію та весь рік завантажень з @ttgrab.",
+    },
+  "Your year in downloads, so far.": {
+    ru: "Ваши скачивания с начала года.",
+    uk: "Ваші завантаження з початку року.",
+  },
+  "Your year in downloads.": {
+    ru: "Ваш год в скачиваниях.",
+    uk: "Ваш рік у завантаженнях.",
+  },
+  "View my Wrapped": {
+    ru: "Смотреть мой Wrapped",
+    uk: "Переглянути мій Wrapped",
+  },
+  "Minimize invitation": {
+    ru: "Свернуть приглашение",
+    uk: "Згорнути запрошення",
+  },
+  "Creating your Wrapped": {
+    ru: "Собираем ваш Wrapped",
+    uk: "Створюємо ваш Wrapped",
+  },
+  "Loading your Wrapped": {
+    ru: "Загружаем ваш Wrapped",
+    uk: "Завантажуємо ваш Wrapped",
+  },
+  "We couldn’t load your Wrapped.": {
+    ru: "Не удалось загрузить ваш Wrapped.",
+    uk: "Не вдалося завантажити ваш Wrapped.",
+  },
+  "No downloads in {0}.": {
+    ru: "В {0} году не было скачиваний.",
+    uk: "У {0} році не було завантажень.",
+  },
+  "Wrapped counts downloads linked to your Telegram account.": {
+    ru: "В Wrapped учитываются скачивания, связанные с вашим аккаунтом Telegram.",
+    uk: "У Wrapped враховуються завантаження, пов’язані з вашим обліковим записом Telegram.",
+  },
+  "Made for": { ru: "Для", uk: "Для" },
+  "Downloads so far": {
+    ru: "Скачиваний с начала года",
+    uk: "Завантажень з початку року",
+  },
+  "Total downloads": { ru: "Всего скачиваний", uk: "Усього завантажень" },
+  "Your first save was on {0}.": {
+    ru: "Первое скачивание — {0}.",
+    uk: "Перше завантаження — {0}.",
+  },
+  "so far": { ru: "с начала года", uk: "з початку року" },
+  "Inline video messages": {
+    ru: "Видео в инлайн-режиме",
+    uk: "Відео в інлайн-режимі",
+  },
+  "Straight to the chat": { ru: "Прямо в чат", uk: "Просто в чат" },
+  "Different videos": { ru: "Разных видео", uk: "Різних відео" },
+  "video sent with @ttgrab in Telegram’s inline mode.": {
+    ru: "Столько видео вы отправили через @ttgrab в инлайн-режиме Telegram.",
+    uk: "Стільки відео ви надіслали через @ttgrab в інлайн-режимі Telegram.",
+  },
+  "times you sent a video with @ttgrab in Telegram’s inline mode.": {
+    ru: "Столько раз вы отправляли видео через @ttgrab в инлайн-режиме Telegram.",
+    uk: "Стільки разів ви надсилали відео через @ttgrab в інлайн-режимі Telegram.",
+  },
+  "A different video every time!": {
+    ru: "Каждый раз новое видео!",
+    uk: "Щоразу нове відео!",
+  },
+  "video you and others downloaded": {
+    ru: "видео скачали и вы, и другие люди",
+    uk: "відео завантажили й інші люди",
+  },
+  "videos you and others downloaded": {
+    ru: "видео скачали и вы, и другие люди",
+    uk: "відео завантажили й інші люди",
+  },
+  "Active days": { ru: "Активные дни", uk: "Активні дні" },
+  "Busiest day": { ru: "Самый активный день", uk: "Найактивніший день" },
+  "Top platform": { ru: "Любимая платформа", uk: "Улюблена платформа" },
+  "Longest streak": { ru: "Лучшая серия", uk: "Найдовша серія" },
+  "Your mix": { ru: "Ваш микс", uk: "Ваш мікс" },
+  "Your busiest day": {
+    ru: "Ваш самый активный день",
+    uk: "Ваш найактивніший день",
+  },
+  "Videos stole the show": {
+    ru: "Видео в центре внимания",
+    uk: "Відео в центрі уваги",
+  },
+  Images: { ru: "Изображения", uk: "Зображення" },
+  "You had an eye for images": {
+    ru: "Вы любите изображения",
+    uk: "Ви любите зображення",
+  },
+  "You came for the sound": {
+    ru: "Главное для вас — звук",
+    uk: "Головне для вас — звук",
+  },
+  "You hit {0} downloads in a single day.": {
+    ru: "Ваш рекорд за сутки — {0}.",
+    uk: "Ваш рекорд за добу — {0}.",
+  },
+  "You saved their work {0} times on {1}.": {
+    ru: "Скачиваний у этого автора в {1} — {0}.",
+    uk: "Завантажень у цього автора в {1} — {0}.",
+  },
+  "Your longest streak": { ru: "Ваша лучшая серия", uk: "Ваша найдовша серія" },
+  "Your top creator": { ru: "Ваш любимый автор", uk: "Ваш улюблений автор" },
+  "Choose a slide": { ru: "Выбрать слайд", uk: "Вибрати слайд" },
+  "Couldn’t save the card. Try a screenshot.": {
+    ru: "Не удалось сохранить карточку. Попробуйте сделать снимок экрана.",
+    uk: "Не вдалося зберегти картку. Спробуйте зробити знімок екрана.",
+  },
+  "Save card": { ru: "Сохранить", uk: "Зберегти" },
+  Replay: { ru: "Сначала", uk: "Спочатку" },
   Platform: { ru: "Платформа", uk: "Платформа" },
   "Download platform": {
     ru: "Платформа скачиваний",

@@ -1,9 +1,13 @@
 import type { Locale } from "./locale"
 /** Count grammar uses the exact final digits even beyond Number.MAX_SAFE_INTEGER. */
-export function otherDownloaders(count: bigint, locale: Locale): string {
+export function otherDownloaders(
+  count: bigint,
+  locale: Locale,
+  afterYou = false
+): string {
   const formatted = count.toLocaleString(locale)
   if (locale === "en")
-    return `${formatted} other ${count === 1n ? "person" : "people"} downloaded this`
+    return `${formatted} other ${count === 1n ? "person" : "people"} downloaded this${afterYou ? " after you" : ""}`
   const rule = new Intl.PluralRules(locale).select(Number(count % 100n))
   const words =
     locale === "ru"
@@ -19,7 +23,8 @@ export function otherDownloaders(count: bigint, locale: Locale): string {
           many: "інших користувачів завантажили це",
           other: "інших користувачів завантажили це",
         }
-  return `${formatted} ${words[rule as keyof typeof words] ?? words.other}`
+  const suffix = afterYou ? (locale === "ru" ? " после вас" : " після вас") : ""
+  return `${formatted} ${words[rule as keyof typeof words] ?? words.other}${suffix}`
 }
 export function formatDuration(ms: number, locale: Locale) {
   const seconds = Math.max(1, Math.ceil(ms / 1000))

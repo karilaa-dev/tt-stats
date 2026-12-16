@@ -1,0 +1,13 @@
+---
+import WrappedLayout from "@/src/layouts/wrapped.astro"
+import { WRAPPED_PATH, WRAPPED_YEAR } from "@/lib/stats/types"
+
+// Keep the destination temporary so future editions can take over this URL.
+// Include the public metadata even for preview bots that stop at the redirect.
+Astro.response.status = 302
+Astro.response.headers.set("Location", WRAPPED_PATH)
+---
+
+<WrappedLayout>
+  <a href={WRAPPED_PATH}>@ttgrab Wrapped {WRAPPED_YEAR}</a>
+</WrappedLayout>

@@ -87,6 +87,7 @@ test("server authorization uses Telegram sessions and rejects the retired token 
     "getMyStats",
     "getMyDownloads",
     "getMyActivity",
+    "getMyWrapped",
     "getUserActivity",
   ]) {
     expect(

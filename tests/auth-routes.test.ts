@@ -2,6 +2,7 @@ vi.mock("@/lib/auth/store", () => import("./auth-store-fixture"))
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { APIContext, AstroCookies } from "astro"
 import { GET as callback } from "@/src/pages/api/auth/telegram/callback"
+import { GET as start } from "@/src/pages/api/auth/telegram/start"
 import { GET as getSession, DELETE as logout } from "@/src/pages/api/session"
 import { telegramLoginFailureDetails } from "@/lib/auth/diagnostics"
 import {
@@ -13,6 +14,15 @@ import {
 } from "@/lib/auth/session"
 const finish = vi.hoisted(() => vi.fn())
 vi.mock("@/lib/auth/telegram", () => ({
+  beginTelegramLogin: async () => ({
+    transaction: {
+      state: "state",
+      nonce: "nonce",
+      verifier: "verifier",
+      redirectUri: "https://example.test/api/auth/telegram/callback",
+    },
+    url: new URL("https://oauth.telegram.org/auth"),
+  }),
   finishTelegramLogin: finish,
   getOAuthEnv: () => null,
 }))
@@ -46,6 +56,27 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 describe("OAuth callback and logout", () => {
+  it.each([
+    ["2026", "/wrapped-2026"],
+    ["https://example.org", "/dashboard/me"],
+  ])(
+    "preserves only the fixed Wrapped destination through login for %s",
+    async (value, destination) => {
+      const login = context(
+        `https://example.test/api/auth/telegram/start?wrapped=${value}`
+      )
+      await start(login)
+      const token = login.cookies.get(LOGIN_COOKIE)!.value
+      finish.mockResolvedValue({ id: "123", name: "Owner", username: null })
+      const response = await callback(
+        context(
+          "https://example.test/api/auth/telegram/callback?state=state&code=code&wrapped=2026",
+          { [LOGIN_COOKIE]: token }
+        )
+      )
+      expect(response.headers.get("location")).toBe(destination)
+    }
+  )
   it("logs only safe diagnostics when Telegram rejects the token exchange", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {})
     await loginTransactions.set(

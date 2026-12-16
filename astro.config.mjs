@@ -19,7 +19,7 @@ const allowedHosts = process.env.DEV_ALLOWED_ORIGINS?.split(",")
     }
   })
   .filter(Boolean)
-const site = new URL(process.env.APP_ORIGIN || "https://tt-stats.karilaa.dev")
+const site = new URL(process.env.APP_ORIGIN || "https://stats.ttgrab.app")
 let stopMonitor
 
 export default defineConfig({

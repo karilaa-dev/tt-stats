@@ -3,7 +3,7 @@ import { databaseRefreshInterval } from "@/lib/http-client"
 import { HistoryExport } from "@/components/dashboard/history-export"
 import { databaseAction } from "@/lib/tasks/action"
 import { isBackgroundRefresh } from "@/lib/tasks/background"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { actions } from "astro:actions"
 import { UserIcon } from "@phosphor-icons/react"
@@ -69,7 +69,13 @@ import type {
   TimeSeriesPoint,
 } from "@/lib/stats/types"
 
-export function UsersPage({ own = false }: { own?: boolean }) {
+export function UsersPage({
+  own = false,
+  children,
+}: {
+  own?: boolean
+  children?: ReactNode
+}) {
   const { t } = useTranslation()
 
   const session = useSession()
@@ -177,6 +183,7 @@ export function UsersPage({ own = false }: { own?: boolean }) {
             </aside>
           ) : null}
         </T>
+        {own && userId && children}
         {userId ? (
           <UserWorkspace
             key={`${own}:${userId}:${session.admin}`}

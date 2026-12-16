@@ -131,7 +131,7 @@ export function DownloadDialog({
   )
 }
 
-function MediaPreview({ selection }: { selection: SelectedDownload }) {
+export function MediaPreview({ selection }: { selection: SelectedDownload }) {
   const { t } = useTranslation()
   const { id } = selection
 

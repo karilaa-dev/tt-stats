@@ -3,7 +3,9 @@ import {
   getCachedUserStats,
   getCachedUserDownloads,
   getCachedUserActivity,
+  getCachedUserWrapped,
 } from "@/lib/stats/cached"
+import { readSavedWrapped, wrappedSeason } from "@/lib/stats/wrapped"
 import { parseTelegramId } from "@/lib/stats/validation"
 import { defineAction, ActionError } from "astro:actions"
 import { getSafeDatabaseError } from "@/lib/db/errors"
@@ -14,6 +16,7 @@ import {
   getFakeUserDownloads,
   getFakeUserStats,
   getFakeUserActivity,
+  getFakeUserWrapped,
   isFakeDataEnabled,
 } from "@/lib/dev/fake-data"
 import {
@@ -175,6 +178,29 @@ const historyRangeError = {
   message: "The end must be after the start.",
   path: ["until"],
 }
+export const getMyWrapped = defineAction({
+  input: z.object({}).strict(),
+  handler: async (_input, context) => {
+    const user = (await getPrincipal(context.cookies)).user
+    if (!user)
+      throw new ActionError({
+        code: "UNAUTHORIZED",
+        message: "Log in with Telegram to continue.",
+      })
+    const season = wrappedSeason()
+    const recap = await safeHandler(async () => {
+      if (!season) return readSavedWrapped(user.id)
+      if (!isFakeDataEnabled()) return getCachedUserWrapped(user.id, season)
+      const data = getFakeUserWrapped(user.id)
+      return (
+        data && { season, generatedAt: Date.UTC(season.year, 11, 15), data }
+      )
+    })(undefined)
+    if (!season && !recap)
+      throw new ActionError({ code: "NOT_FOUND", message: "No saved Wrapped." })
+    return recap
+  },
+})
 export const getMyActivity = defineAction({
   input: z.object({ range: z.enum(USER_ACTIVITY_RANGES) }).strict(),
   handler: async ({ range }, context) => {

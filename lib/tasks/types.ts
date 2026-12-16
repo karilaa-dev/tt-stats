@@ -9,6 +9,7 @@ export const databaseReads = {
   getReferralStats: "Loading referrals",
   getOtherStats: "Loading statistics",
   getMyStats: "Loading your profile",
+  getMyWrapped: "Creating your Wrapped",
   getUserStats: "Loading profile",
   getMyDownloads: "Loading download history",
   getUserDownloads: "Loading download history",

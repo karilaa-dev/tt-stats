@@ -2,6 +2,7 @@ import { defineMiddleware } from "astro:middleware"
 import { ActionError, getActionContext } from "astro:actions"
 import { getPrincipal } from "@/lib/auth/session"
 import { databaseReads } from "@/lib/tasks/types"
+import { WRAPPED_PATH } from "@/lib/stats/types"
 import {
   databaseTasks,
   taskOwner,
@@ -27,7 +28,12 @@ const publicActions = new Set([
   "getTelegramMau",
   "getDownloadMedia",
 ])
-const userActions = new Set(["getMyStats", "getMyDownloads", "getMyActivity"])
+const userActions = new Set([
+  "getMyStats",
+  "getMyDownloads",
+  "getMyActivity",
+  "getMyWrapped",
+])
 const adminPages = new Set([
   "/dashboard/users",
   "/dashboard/jobs",
@@ -38,6 +44,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const { action, serializeActionResult } = getActionContext(context)
   const name = action?.name.replace(/\/$/u, "")
   const path = context.url.pathname.replace(/\/$/u, "")
+  const wrapped = path === "/wrapped" || path === WRAPPED_PATH
   let principal: Awaited<ReturnType<typeof getPrincipal>> = {
     user: null,
     admin: false,
@@ -115,6 +122,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
       Boolean(action) ||
       path.startsWith("/api/") ||
       path.startsWith("/dashboard") ||
+      wrapped ||
       path === "/admin" ||
       path === ""
     if (
@@ -225,6 +233,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     action ||
     path.startsWith("/api/") ||
     path.startsWith("/dashboard") ||
+    wrapped ||
     path === "/admin"
   )
     response.headers.set("Cache-Control", "private, no-store")
