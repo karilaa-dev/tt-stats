@@ -15,7 +15,7 @@ import {
   getPrincipal,
   USER_COOKIE,
 } from "@/lib/auth/session"
-import { hashToken } from "@/lib/auth/store"
+import { claimMiniAppLogin, hashToken } from "@/lib/auth/store"
 import {
   saveWrapped,
   readSavedWrapped,
@@ -192,6 +192,16 @@ describe.runIf(run)("website database storage", () => {
       [hashToken(token)]
     )
     expect(await getUserSession(token)).toBeNull()
+  })
+  it("accepts a Mini App launch once across concurrent requests", async () => {
+    const hash = randomToken()
+    const claims = await Promise.all([
+      claimMiniAppLogin(hash, 600),
+      claimMiniAppLogin(hash, 600),
+    ])
+    expect(claims.filter(Boolean)).toHaveLength(1)
+    await loginTransactions.delete(hash)
+    expect(await claimMiniAppLogin(hash, 600)).toBe(false)
   })
   it("shares single-use OAuth transactions and honors their expiration", async () => {
     const token = randomToken()

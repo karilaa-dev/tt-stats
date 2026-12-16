@@ -2,7 +2,7 @@ import { randomBytes, createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { Pool } from "pg"
 
-// Test runner only. No production route can mint sessions without Telegram OAuth.
+// Test runner only. Production sign-in requires a verified Telegram identity.
 export async function seedTestSession(telegramId = "123456789") {
   const url = process.env.TEST_DB_URL
   if (!url || !new URL(url).pathname.includes("test"))

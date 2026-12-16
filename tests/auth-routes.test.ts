@@ -65,7 +65,10 @@ describe("OAuth callback and logout", () => {
       const login = context(
         `https://example.test/api/auth/telegram/start?wrapped=${value}`
       )
-      await start(login)
+      const started = await start(login)
+      expect(
+        new URL(started.headers.get("location")!).searchParams.has("prompt")
+      ).toBe(false)
       const token = login.cookies.get(LOGIN_COOKIE)!.value
       finish.mockResolvedValue({ id: "123", name: "Owner", username: null })
       const response = await callback(
@@ -77,6 +80,45 @@ describe("OAuth callback and logout", () => {
       expect(response.headers.get("location")).toBe(destination)
     }
   )
+  it.each([
+    ["/dashboard/videos?range=7d&page=2", "/dashboard/videos?range=7d&page=2"],
+    ["/wrapped-2026", "/wrapped-2026"],
+    ["//example.org", "/dashboard/me"],
+    ["/dashboard/../api/session", "/dashboard/me"],
+    ["/api/auth/telegram/start", "/dashboard/me"],
+  ])(
+    "limits automatic login returns to Stats pages for %s",
+    async (path, expected) => {
+      const login = context(
+        `https://example.test/api/auth/telegram/start?returnTo=${encodeURIComponent(path)}`
+      )
+      await start(login)
+      finish.mockResolvedValue({ id: "123", name: "Owner", username: null })
+      const response = await callback(
+        context(
+          "https://example.test/api/auth/telegram/callback?state=state&code=code",
+          { [LOGIN_COOKIE]: login.cookies.get(LOGIN_COOKIE)!.value }
+        )
+      )
+      expect(response.headers.get("location")).toBe(expected)
+    }
+  )
+  it("requests silent login and returns to the original page when consent is needed", async () => {
+    const login = context(
+      "https://example.test/api/auth/telegram/start?returnTo=/dashboard"
+    )
+    const started = await start(login)
+    expect(
+      new URL(started.headers.get("location")!).searchParams.get("prompt")
+    ).toBe("none")
+    const result = context(
+      "https://example.test/api/auth/telegram/callback?state=state&error=consent_required",
+      { [LOGIN_COOKIE]: login.cookies.get(LOGIN_COOKIE)!.value }
+    )
+    expect((await callback(result)).headers.get("location")).toBe("/dashboard")
+    expect(result.cookies.get(USER_COOKIE)).toBeUndefined()
+    expect(finish).not.toHaveBeenCalled()
+  })
   it("logs only safe diagnostics when Telegram rejects the token exchange", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {})
     await loginTransactions.set(

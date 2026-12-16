@@ -16,12 +16,25 @@ export interface LoginTransaction {
   verifier: string
   redirectUri: string
   returnToWrapped?: boolean
+  returnTo?: string
 }
 export const randomToken = () => randomBytes(32).toString("base64url")
 export async function createUserSession(user: TelegramUser, previous?: string) {
   const token = randomToken()
   await saveSession(token, user, USER_SESSION_SECONDS, previous)
   return token
+}
+export async function setUserSession(
+  cookies: AstroCookies,
+  url: URL,
+  user: TelegramUser
+) {
+  const session = await createUserSession(user, cookies.get(USER_COOKIE)?.value)
+  cookies.set(
+    USER_COOKIE,
+    session,
+    sessionCookieOptions(url.protocol === "https:", USER_SESSION_SECONDS)
+  )
 }
 export async function getUserSession(token?: string) {
   if (!token || !/^[\w-]{43}$/u.test(token)) return null

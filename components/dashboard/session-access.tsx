@@ -4,10 +4,15 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  autoLoginWithTelegram,
+  suppressTelegramLogin,
+} from "@/lib/auth/telegram-browser"
 import type { BrowserSession } from "@/lib/auth/types"
 import { sessionRequest, clearCooldowns } from "@/lib/http-client"
 import { buttonVariants } from "@/components/controls"
@@ -41,6 +46,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     refetchOnWindowFocus: true,
   })
   const data = session.isError ? undefined : session.data
+  const checkedLaunch = useRef(false)
+  useEffect(() => {
+    if (checkedLaunch.current || !session.isFetchedAfterMount || !data) return
+    checkedLaunch.current = true
+    void autoLoginWithTelegram(data)
+      .then((loggedIn) => {
+        if (loggedIn)
+          return client.invalidateQueries({ queryKey: queryKeys.session() })
+      })
+      .catch(() => {
+        // Leave manual login available if the launch exchange fails.
+      })
+  }, [client, data, session.isFetchedAfterMount])
   const identity = `${data?.user?.id ?? ""}:${data?.admin ?? false}`
   const [cacheIdentity, setCacheIdentity] = useState<string | null>(null)
   useEffect(() => {
@@ -85,6 +103,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await clearBrowserTasks()
       const response = await fetch("/api/session", { method: "DELETE" })
       if (!response.ok) throw new Error()
+      suppressTelegramLogin()
       await client.cancelQueries()
       client.clear()
       clearBrowserTasks()

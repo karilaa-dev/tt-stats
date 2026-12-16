@@ -4,11 +4,8 @@ import { telegramLoginFailureDetails } from "@/lib/auth/diagnostics"
 import { WRAPPED_PATH } from "@/lib/stats/types"
 import {
   LOGIN_COOKIE,
-  USER_COOKIE,
-  USER_SESSION_SECONDS,
   loginTransactions,
-  createUserSession,
-  sessionCookieOptions,
+  setUserSession,
 } from "@/lib/auth/session"
 export const GET: APIRoute = async ({ cookies, url, redirect }) => {
   const token = cookies.get(LOGIN_COOKIE)?.value
@@ -24,18 +21,13 @@ export const GET: APIRoute = async ({ cookies, url, redirect }) => {
       return redirect("/dashboard/me?login=expired", 303)
     if (transaction.returnToWrapped) destination = WRAPPED_PATH
     if (url.searchParams.has("error"))
-      return redirect(`${destination}?login=cancelled`, 303)
+      return redirect(
+        transaction.returnTo ?? `${destination}?login=cancelled`,
+        303
+      )
     const user = await finishTelegramLogin(url, transaction)
-    const session = await createUserSession(
-      user,
-      cookies.get(USER_COOKIE)?.value
-    )
-    cookies.set(
-      USER_COOKIE,
-      session,
-      sessionCookieOptions(url.protocol === "https:", USER_SESSION_SECONDS)
-    )
-    return redirect(destination, 303)
+    await setUserSession(cookies, url, user)
+    return redirect(transaction.returnTo ?? destination, 303)
   } catch (error) {
     console.error(
       "[telegram-login] callback failed",

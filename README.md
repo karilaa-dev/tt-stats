@@ -271,6 +271,19 @@ may use an explicitly registered localhost HTTP callback; production requires
 HTTPS. The build needs no OAuth secret. Missing configuration leaves public
 statistics usable and shows a login-unavailable message.
 
+The **My stats** button in the bot's private welcome message opens
+`/dashboard/me` as a [Telegram Mini App](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app).
+Set the same server-side `BOT_TOKEN` in Stats and the bot. Stats verifies the
+signed launch data, accepts it once within ten minutes and issues the normal
+session without a separate login prompt. Telegram API ID and hash are optional
+for this flow.
+
+For ordinary links opened in a recognizable Telegram browser, Stats checks
+the existing session first. If signed out, it requests silent OIDC login
+(`prompt=none`) once per tab. Telegram controls whether it can sign in without
+confirmation. If consent is required, the website keeps manual login available.
+Signing out suppresses further automatic redirects in that tab.
+
 The server uses authorization code flow, PKCE S256, single-use state and nonce,
 and signature-verified ID tokens. Only `openid profile` is requested. The
 verified Telegram `id` claim selects bot records; the OIDC `sub` is not a bot
