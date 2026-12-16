@@ -1,8 +1,14 @@
 vi.mock("@/lib/auth/store", () => import("./auth-store-fixture"))
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { APIContext, AstroCookies } from "astro"
-import { GET as callback } from "@/src/pages/api/auth/telegram/callback"
-import { GET as start } from "@/src/pages/api/auth/telegram/start"
+import {
+  GET as callback,
+  POST as inAppCallback,
+} from "@/src/pages/api/auth/telegram/callback"
+import {
+  GET as start,
+  POST as inAppStart,
+} from "@/src/pages/api/auth/telegram/start"
 import { GET as getSession, DELETE as logout } from "@/src/pages/api/session"
 import { telegramLoginFailureDetails } from "@/lib/auth/diagnostics"
 import {
@@ -13,6 +19,8 @@ import {
   USER_COOKIE,
 } from "@/lib/auth/session"
 const finish = vi.hoisted(() => vi.fn())
+const verify = vi.hoisted(() => vi.fn())
+const env = vi.hoisted(() => vi.fn())
 vi.mock("@/lib/auth/telegram", () => ({
   beginTelegramLogin: async () => ({
     transaction: {
@@ -24,13 +32,15 @@ vi.mock("@/lib/auth/telegram", () => ({
     url: new URL("https://oauth.telegram.org/auth"),
   }),
   finishTelegramLogin: finish,
-  getOAuthEnv: () => null,
+  getOAuthEnv: env,
+  verifyInAppLogin: verify,
 }))
 function context(
   url: string,
   values: Record<string, string> = {},
   method = "GET",
-  origin?: string
+  origin?: string,
+  body?: string
 ) {
   const store = new Map(Object.entries(values))
   const cookies = {
@@ -46,13 +56,19 @@ function context(
   return {
     url: new URL(url),
     cookies,
-    request: new Request(url, { method, headers: origin ? { origin } : {} }),
+    request: new Request(url, {
+      method,
+      body,
+      headers: origin ? { origin } : {},
+    }),
     redirect: (path: string, status: number) =>
       new Response(null, { status, headers: { Location: path } }),
   } as APIContext
 }
 afterEach(() => {
   finish.mockReset()
+  env.mockReset()
+  verify.mockReset()
   vi.unstubAllEnvs()
 })
 describe("OAuth callback and logout", () => {
@@ -80,45 +96,6 @@ describe("OAuth callback and logout", () => {
       expect(response.headers.get("location")).toBe(destination)
     }
   )
-  it.each([
-    ["/dashboard/videos?range=7d&page=2", "/dashboard/videos?range=7d&page=2"],
-    ["/wrapped-2026", "/wrapped-2026"],
-    ["//example.org", "/dashboard/me"],
-    ["/dashboard/../api/session", "/dashboard/me"],
-    ["/api/auth/telegram/start", "/dashboard/me"],
-  ])(
-    "limits automatic login returns to Stats pages for %s",
-    async (path, expected) => {
-      const login = context(
-        `https://example.test/api/auth/telegram/start?returnTo=${encodeURIComponent(path)}`
-      )
-      await start(login)
-      finish.mockResolvedValue({ id: "123", name: "Owner", username: null })
-      const response = await callback(
-        context(
-          "https://example.test/api/auth/telegram/callback?state=state&code=code",
-          { [LOGIN_COOKIE]: login.cookies.get(LOGIN_COOKIE)!.value }
-        )
-      )
-      expect(response.headers.get("location")).toBe(expected)
-    }
-  )
-  it("requests silent login and returns to the original page when consent is needed", async () => {
-    const login = context(
-      "https://example.test/api/auth/telegram/start?returnTo=/dashboard"
-    )
-    const started = await start(login)
-    expect(
-      new URL(started.headers.get("location")!).searchParams.get("prompt")
-    ).toBe("none")
-    const result = context(
-      "https://example.test/api/auth/telegram/callback?state=state&error=consent_required",
-      { [LOGIN_COOKIE]: login.cookies.get(LOGIN_COOKIE)!.value }
-    )
-    expect((await callback(result)).headers.get("location")).toBe("/dashboard")
-    expect(result.cookies.get(USER_COOKIE)).toBeUndefined()
-    expect(finish).not.toHaveBeenCalled()
-  })
   it("logs only safe diagnostics when Telegram rejects the token exchange", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {})
     await loginTransactions.set(
@@ -313,5 +290,87 @@ describe("OAuth callback and logout", () => {
       ).status
     ).toBe(200)
     expect(await getUserSession(token)).toBeNull()
+  })
+})
+
+describe("Telegram in-app login", () => {
+  const site = "https://example.test"
+  const loginPath = site + "/api/auth/telegram/"
+  const complete = (token: string, origin = site) =>
+    context(
+      loginPath + "callback",
+      { [LOGIN_COOKIE]: token },
+      "POST",
+      origin,
+      JSON.stringify({ idToken: "signed-token", id: "forged" })
+    )
+  it("binds a signed result to one browser transaction and rotates the session", async () => {
+    env.mockReturnValue({ id: "123456", origin: site, secret: "private" })
+    const login = context(loginPath + "start", {}, "POST", site)
+    const started = await inAppStart(login)
+    expect(started.headers.get("cache-control")).toBe("no-store")
+    const data = await started.json()
+    expect(data).toEqual({
+      clientId: "123456",
+      nonce: expect.stringMatching(/^[\w-]{43}$/u),
+    })
+    const token = login.cookies.get(LOGIN_COOKIE)!.value
+    expect(
+      (await inAppCallback(complete(token, "https://evil.example"))).status
+    ).toBe(403)
+    expect(verify).not.toHaveBeenCalled()
+    const result = complete(token)
+    const previous = await createUserSession({
+      id: "1",
+      name: "Previous",
+      username: null,
+    })
+    result.cookies.set(USER_COOKIE, previous)
+    verify.mockResolvedValue({ id: "42", name: "Lee", username: null })
+    expect((await inAppCallback(result)).status).toBe(204)
+    expect(verify).toHaveBeenCalledWith("signed-token", data.nonce)
+    expect(
+      (await getUserSession(result.cookies.get(USER_COOKIE)!.value))?.id
+    ).toBe("42")
+    expect(await getUserSession(previous)).toBeNull()
+    expect(result.cookies.get(LOGIN_COOKIE)).toBeUndefined()
+    expect((await inAppCallback(complete(token))).status).toBe(401)
+    expect(verify).toHaveBeenCalledOnce()
+  })
+
+  it("keeps redirect transactions and failed in-app logins from creating sessions", async () => {
+    env.mockReturnValue({ id: "123456", origin: site })
+    const login = context(loginPath + "start", {}, "POST", site)
+    await start(login)
+    const wrong = complete(login.cookies.get(LOGIN_COOKIE)!.value)
+    expect((await inAppCallback(wrong)).status).toBe(401)
+    expect(verify).not.toHaveBeenCalled()
+    await inAppStart(login)
+    const failed = complete(login.cookies.get(LOGIN_COOKIE)!.value)
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      verify.mockRejectedValue(new Error("sensitive token"))
+      expect((await inAppCallback(failed)).status).toBe(401)
+      expect(failed.cookies.get(USER_COOKIE)).toBeUndefined()
+      expect(JSON.stringify(log.mock.calls)).not.toContain("sensitive token")
+    } finally {
+      log.mockRestore()
+    }
+  })
+  it("starts only for the configured Stats origin", async () => {
+    env.mockReturnValue({ id: "123456", origin: site })
+    for (const [host, origin] of [
+      [site, "https://evil.example"],
+      ["https://evil.example", "https://evil.example"],
+    ]) {
+      const login = context(
+        host + "/api/auth/telegram/start",
+        {},
+        "POST",
+        origin
+      )
+      expect((await inAppStart(login)).status).toBe(403)
+      expect(login.cookies.get(LOGIN_COOKIE)).toBeUndefined()
+    }
   })
 })

@@ -259,11 +259,15 @@ The health endpoint returns only `{"status":"ok"}` with HTTP 200 or `{"status":"
 
 Configure `TELEGRAM_OAUTH_CLIENT_ID` and `TELEGRAM_OAUTH_CLIENT_SECRET` from
 **Login Widget** in your bot's @BotFather settings. Use Telegram's default RS256
-signing algorithm. Register the website origin and the exact callback URL:
+signing algorithm. Configure both fields in BotFather.
 
-```text
-https://stats.ttgrab.app/api/auth/telegram/callback
-```
+| Field | Production value |
+| --- | --- |
+| Trusted Origins | `https://stats.ttgrab.app` |
+| Redirect URIs | `https://stats.ttgrab.app/api/auth/telegram/callback` |
+
+The callback alone lets Telegram display its login page, but an in-app request
+can fail with `Bot domain invalid` if the website origin is missing.
 
 `APP_ORIGIN` defaults to `https://stats.ttgrab.app`. Set it consistently when
 building and running a deployment on another domain. Local OAuth development
@@ -271,16 +275,20 @@ may use an explicitly registered localhost HTTP callback; production requires
 HTTPS. The build needs no OAuth secret. Missing configuration leaves public
 statistics usable and shows a login-unavailable message.
 
-For ordinary links opened in a recognizable Telegram browser, Stats checks
-the existing session first. If signed out, it requests silent OIDC login
-(`prompt=none`) once per tab. Telegram controls whether it can sign in without
-confirmation. If consent is required, the website keeps manual login available.
-Signing out suppresses further automatic redirects in that tab.
+When a signed-out visitor opens Stats in Telegram's in-app browser, Stats
+checks for [in-app OAuth support](https://core.telegram.org/api/url-authorization#oauth-authorization-for-mini-apps)
+and requests login once per tab. The request comes from the Stats origin.
+Telegram controls whether it shows a confirmation. A successful login reloads
+the current page with its filters. Canceling or signing out leaves automatic
+login disabled in that tab. The login button can start another request.
 
-The server uses authorization code flow, PKCE S256, single-use state and nonce,
-and signature-verified ID tokens. Only `openid profile` is requested. The
-verified Telegram `id` claim selects bot records; the OIDC `sub` is not a bot
-user ID. Tokens and client secrets are never returned to the browser.
+The [Telegram login SDK](https://telegram.org/js/telegram-login.js) in-app
+protocol returns a signed ID token to the browser. The server verifies the
+signature against Telegram's keys, issuer, audience, timestamps and single-use
+nonce before creating a session. Ordinary browsers use the redirect flow with
+an authorization code, PKCE S256, single-use state and nonce. Both flows request
+only `openid profile` and use the verified Telegram `id` claim for bot records.
+The client secret stays on the server.
 
 Client authentication follows Telegram's documented
 `Authorization: Basic base64(client_id:client_secret)` format. Credentials are
@@ -293,7 +301,8 @@ the actual provider error instead of a misleading missing-access-token error.
 Successful responses are unchanged and undergo the library's full validation.
 
 If Telegram approves a login but the site reports that it could not be verified,
-check the application log for `[telegram-login] callback failed`. It records only
+check the application log for `[telegram-login] callback failed` or
+`[telegram-login] in-app verification failed`. It records only
 allowlisted error codes, failure reasons, claim names, and algorithm names, never
 tokens, credentials, or profile values. Nested library errors are inspected to
 distinguish failures sharing `OAUTH_INVALID_RESPONSE`. For example,

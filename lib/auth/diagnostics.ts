@@ -115,6 +115,11 @@ export function telegramLoginFailureDetails(error: unknown) {
       "OAUTH_INVALID_SERVER_METADATA",
       "OAUTH_PARSE_ERROR",
       "OAUTH_TIMEOUT",
+      "ERR_JWS_SIGNATURE_VERIFICATION_FAILED",
+      "ERR_JWT_EXPIRED",
+      "ERR_JWT_CLAIM_VALIDATION_FAILED",
+      "ERR_JWKS_TIMEOUT",
+      "ERR_JOSE_ALG_NOT_ALLOWED",
     ]),
     providerError: allowed("error" in detail ? detail.error : undefined, [
       "invalid_client",

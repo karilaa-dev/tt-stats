@@ -7,10 +7,12 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type MouseEvent,
 } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   autoLoginWithTelegram,
+  loginInTelegram,
   suppressTelegramLogin,
 } from "@/lib/auth/telegram-browser"
 import type { BrowserSession } from "@/lib/auth/types"
@@ -50,7 +52,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (checkedLaunch.current || !session.isFetchedAfterMount || !data) return
     checkedLaunch.current = true
-    autoLoginWithTelegram(data)
+    void autoLoginWithTelegram(data)
   }, [data, session.isFetchedAfterMount])
   const identity = `${data?.user?.id ?? ""}:${data?.admin ?? false}`
   const [cacheIdentity, setCacheIdentity] = useState<string | null>(null)
@@ -134,6 +136,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     </SessionContext.Provider>
   )
 }
+export function onTelegramLogin(event: MouseEvent<HTMLAnchorElement>) {
+  if (
+    event.button ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return
+  const login = loginInTelegram()
+  if (!login) return
+  event.preventDefault()
+  const href = event.currentTarget.href
+  void login
+    .then((result) => {
+      if (result === "unsupported") window.location.assign(href)
+    })
+    .catch(() => {
+      toast.error(
+        "Telegram login is temporarily unavailable. Please try again later."
+      )
+    })
+}
 export function TelegramLoginButton({
   compact = false,
 }: {
@@ -142,6 +167,7 @@ export function TelegramLoginButton({
   const { user } = useSession()
   return (
     <a
+      onClick={user ? undefined : onTelegramLogin}
       href={user ? "/dashboard/me" : "/api/auth/telegram/start"}
       className={cn(
         buttonVariants(),

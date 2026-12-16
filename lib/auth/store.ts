@@ -3,7 +3,7 @@ import { createHash } from "node:crypto"
 import { getAuthPool } from "@/lib/db/pool"
 import { ensureWebsiteSchema } from "@/lib/db/website"
 import type { TelegramUser } from "./types"
-import type { LoginTransaction } from "./session"
+import type { StoredLogin } from "./session"
 
 export const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex")
@@ -57,16 +57,16 @@ export async function removeSession(token: string) {
   )
 }
 export const loginTransactions = {
-  async set(token: string, payload: LoginTransaction, milliseconds: number) {
+  async set(token: string, payload: StoredLogin, milliseconds: number) {
     await ensureWebsiteSchema()
     await getAuthPool().query(
       `INSERT INTO tt_stats_web.login_transactions(token_hash, payload, expires_at) VALUES ($1, $2, now() + $3 * interval '1 millisecond')`,
       [hashToken(token), JSON.stringify(payload), milliseconds]
     )
   },
-  async take(token: string): Promise<LoginTransaction | undefined> {
+  async take(token: string): Promise<StoredLogin | undefined> {
     await ensureWebsiteSchema()
-    const result = await getAuthPool().query<{ payload: LoginTransaction }>(
+    const result = await getAuthPool().query<{ payload: StoredLogin }>(
       `DELETE FROM tt_stats_web.login_transactions WHERE token_hash = $1 RETURNING CASE WHEN expires_at > now() THEN payload ELSE NULL END AS payload`,
       [hashToken(token)]
     )

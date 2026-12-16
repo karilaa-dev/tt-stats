@@ -32,7 +32,7 @@ export default defineConfig({
         "img-src 'self' data:",
         "font-src 'self' data:",
         "media-src 'self'",
-        "connect-src 'self'",
+        "connect-src 'self' https://oauth.telegram.org/inapp",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",

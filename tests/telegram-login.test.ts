@@ -4,6 +4,7 @@ import { generateKeyPairSync, sign } from "node:crypto"
 import {
   beginTelegramLogin,
   finishTelegramLogin,
+  verifyInAppLogin,
   getOAuthEnv,
   telegramUserFromClaims,
 } from "@/lib/auth/telegram"
@@ -357,5 +358,52 @@ describe("RAM sessions and transactions", () => {
     expect(await getUserSession(token)).toBeNull()
     expect(await getUserSession(second)).toEqual(user)
     await deleteUserSession(second)
+  })
+})
+
+describe("signed Telegram in-app ID tokens", () => {
+  function token(change: Record<string, unknown> = {}) {
+    vi.stubEnv("TELEGRAM_OAUTH_CLIENT_ID", "123456")
+    vi.stubEnv("TELEGRAM_OAUTH_CLIENT_SECRET", "test-secret")
+    vi.stubGlobal("fetch", async (url: string | URL) => {
+      expect(String(url)).toBe(issuer + "/.well-known/jwks.json")
+      return Response.json({ keys: [jwk] })
+    })
+    const now = Math.floor(Date.now() / 1000)
+    return signedToken({
+      iss: issuer,
+      aud: "123456",
+      sub: "opaque",
+      id: 42,
+      nonce: "browser-nonce",
+      exp: now + 3600,
+      iat: now,
+      ...change,
+    })
+  }
+  it("uses the verified bot user ID", async () => {
+    expect(await verifyInAppLogin(token(), "browser-nonce")).toMatchObject({
+      id: "42",
+    })
+  })
+  it.each([
+    { nonce: "other-tab" },
+    { nonce: undefined },
+    { aud: "654321" },
+    { iss: "https://wrong.example" },
+    { exp: 1 },
+    { iat: 1 },
+    { id: undefined },
+  ])("rejects invalid or missing claims %j", async (claims) => {
+    await expect(
+      verifyInAppLogin(token(claims), "browser-nonce")
+    ).rejects.toThrow()
+  })
+  it("rejects a forged signature", async () => {
+    const forged =
+      token().split(".").slice(0, 2).join(".") +
+      "." +
+      Buffer.alloc(256).toString("base64url")
+    await expect(verifyInAppLogin(forged, "browser-nonce")).rejects.toThrow()
   })
 })

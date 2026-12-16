@@ -1,5 +1,6 @@
 import "@/lib/server-only"
 import * as oidc from "openid-client"
+import { createRemoteJWKSet, jwtVerify } from "jose"
 import type { TelegramUser } from "./types"
 import { randomToken, type LoginTransaction } from "./session"
 
@@ -169,4 +170,26 @@ export async function finishTelegramLogin(
   const claims = tokens.claims()
   if (!claims) throw new Error("Missing Telegram identity")
   return telegramUserFromClaims(claims)
+}
+
+// The in-app browser returns a signed ID token instead of an authorization
+// code. The browser's decoded profile and native events carry no authority.
+const issuer = "https://oauth.telegram.org"
+const keys = createRemoteJWKSet(new URL("/.well-known/jwks.json", issuer))
+export async function verifyInAppLogin(idToken: string, nonce: string) {
+  const env = getOAuthEnv()
+  if (!env) throw new Error("Telegram login unavailable")
+  const { payload } = await jwtVerify(idToken, keys, {
+    algorithms: ["RS256"],
+    issuer,
+    audience: env.id,
+    requiredClaims: ["sub", "exp", "iat", "nonce"],
+    maxTokenAge: "10m",
+    clockTolerance: 10,
+  })
+  if (payload.nonce !== nonce)
+    throw new Error('unexpected ID Token "nonce" claim value')
+  if (!payload.sub || typeof payload.sub !== "string" || payload.aud !== env.id)
+    throw new Error("Invalid Telegram identity")
+  return telegramUserFromClaims(payload)
 }

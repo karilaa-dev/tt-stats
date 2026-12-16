@@ -18,7 +18,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react"
 import { Button, buttonVariants } from "@/components/controls"
-import { useSession } from "./session-access"
+import { onTelegramLogin, useSession } from "./session-access"
 import { WrappedVideoActions } from "./wrapped-video"
 import { useHydrated } from "@/lib/dashboard-context"
 import { useTranslation } from "@/lib/i18n/provider"
@@ -194,6 +194,7 @@ export function WrappedDialog({
             )}
             <a
               className="wrapped-button"
+              onClick={onTelegramLogin}
               href={`/api/auth/telegram/start?wrapped=${WRAPPED_YEAR}`}
             >
               {t("Log in with Telegram")}
