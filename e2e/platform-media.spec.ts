@@ -114,6 +114,7 @@ test("top videos rank each platform separately and mark every video's platform",
   await expect(page).toHaveURL(/range=7d/)
   await expect(page).toHaveURL(/platform=instagram/)
   await page.reload()
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0)
   await expect(
     platforms.getByRole("button", { name: "Instagram", exact: true })
   ).toHaveAttribute("aria-pressed", "true")
