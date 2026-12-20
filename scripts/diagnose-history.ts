@@ -1,6 +1,10 @@
 import { Pool } from "pg"
 import { trackPool } from "../lib/db/cancellation"
-import { databaseDiagnostic, withDatabaseStage } from "../lib/db/diagnostics"
+import {
+  databaseDiagnostic,
+  summarizePlanNode,
+  withDatabaseStage,
+} from "../lib/db/diagnostics"
 import { withoutQueryCache } from "../lib/db/query-cache"
 import { getUserDownloadsRaw as readHistory } from "../lib/stats/history"
 import { parseTelegramId } from "../lib/stats/validation"
@@ -140,22 +144,7 @@ async function main() {
                         depth: number
                       ) {
                         if (summary.length >= 200 || depth > 30) return
-                        const entry: Record<string, unknown> = { depth }
-                        // Node Type is PostgreSQL's operator name, not a SQL expression.
-                        if (
-                          typeof node["Node Type"] === "string" &&
-                          /^[A-Za-z ]{1,50}$/u.test(node["Node Type"])
-                        )
-                          entry.node = node["Node Type"]
-                        for (const name of [
-                          "Startup Cost",
-                          "Total Cost",
-                          "Plan Rows",
-                          "Plan Width",
-                        ])
-                          if (typeof node[name] === "number")
-                            entry[name] = node[name]
-                        summary.push(entry)
+                        summary.push(summarizePlanNode(node, depth))
                         if (Array.isArray(node.Plans))
                           for (const child of node.Plans)
                             visit(child, depth + 1)

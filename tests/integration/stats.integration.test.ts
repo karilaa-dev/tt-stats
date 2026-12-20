@@ -707,7 +707,7 @@ integration("PostgreSQL statistics queries", () => {
           flags.length ? '"event":"plan"' : '"event":"history.completed"'
         )
         expect(stdout + stderr).not.toMatch(
-          /998041|diagnostic-sentinel|postgresql:\/\/|SELECT|Index Cond|Filter/
+          /998041|diagnostic-sentinel|postgresql:\/\/|SELECT|Index Cond|Filter|Cache Key/
         )
       }
     } finally {
