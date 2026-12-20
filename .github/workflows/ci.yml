@@ -44,6 +44,38 @@ jobs:
       - run: bun scripts/check-production-proxy.mjs
       - run: bun scripts/check-database-progress.mjs
 
+  postgres-19:
+    runs-on: ubuntu-latest
+    env:
+      TEST_DB_URL: postgresql://postgres:postgres@127.0.0.1:5432/tt_stats_test
+      DB_URL: postgresql://postgres:postgres@127.0.0.1:5432/tt_stats_test
+      RUN_PG_CRON_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - name: Start PostgreSQL 19 with pg_cron
+        # The suite executes jobs explicitly. Keep the clock from racing the assertions.
+        run: |
+          docker run -d --name postgres19 -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=tt_stats_test \
+            postgres:19-trixie bash -ec '
+              apt-get update -qq
+              apt-get install -y --no-install-recommends postgresql-19-cron
+              exec docker-entrypoint.sh postgres -c shared_preload_libraries=pg_cron \
+                -c cron.database_name=tt_stats_test -c cron.use_background_workers=on \
+                -c cron.launch_active_jobs=off
+            '
+          for attempt in {1..90}; do
+            if docker exec postgres19 pg_isready -h 127.0.0.1 -U postgres -d tt_stats_test; then exit 0; fi
+            sleep 2
+          done
+          docker logs postgres19
+          exit 1
+      - run: bun run test:integration
+
   deployment-build:
     runs-on: ubuntu-latest
     env:

@@ -165,6 +165,11 @@ The final file seeds both snapshots and installs only these named jobs:
 Verify `tt_stats_cache.refresh_metadata` and the sanitized run history on the
 Operations page (`/dashboard/jobs`) before deploying the web application.
 
+For a manual refresh, check `tt_stats_cache.get_manual_refresh_request(id)` and
+the dataset's refresh timestamp. A one-off job removes its own schedule, and
+`pg_cron` can report `job canceled` even when the refresh committed. Check
+recurring jobs separately in `tt_stats_cache.list_stats_jobs()`.
+
 For rollback, first redeploy the preceding web version and then run
 `database/rollback_stats_snapshots.sql` as an administrator. It unschedules TT
 Stats jobs and drops only the additive cache schema; source indexes are retained.
@@ -234,8 +239,11 @@ TEST_DB_URL=postgresql://postgres:postgres@127.0.0.1:5432/tt_stats_test \
 bun run test
 ```
 
-Full job-management integration tests additionally require a pg_cron-enabled
-test server and are guarded by `RUN_PG_CRON_INTEGRATION=1`.
+CI runs the main suite on PostgreSQL 16 and the database integration suite on
+PostgreSQL 19 with `pg_cron`. To include job management locally, set
+`RUN_PG_CRON_INTEGRATION=1` on a disposable server with `pg_cron` preloaded
+and `cron.database_name` set to the test database. CI sets
+`cron.launch_active_jobs=off` so scheduled runs cannot race the tests.
 
 ## Routes
 
@@ -680,7 +688,9 @@ bun dist/diagnose-history.mjs <user-id> --explain
 
 The command runs the same popularity-history code used by the website. It reports
 database settings, table-size estimates, index structure, query timings, and
-result counts. Plan output omits conditions and literals. It uses one read-only
+result counts. On PostgreSQL 19, `--explain` also reports estimated cache capacity,
+distinct keys, lookups and hit percentage for Memoize nodes when present.
+Plan output omits cache keys, conditions and literals. It uses one read-only
 connection, a 30-second statement timeout, a two-minute overall deadline, and
 supports Ctrl+C cancellation. It does not create indexes or change database data.
 Connection errors and query failures exit nonzero. `--explain` still reads the

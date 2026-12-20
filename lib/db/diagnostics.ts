@@ -19,6 +19,29 @@ type Counts = Partial<
 >
 const scope = new AsyncLocalStorage<Counts & { stage: DatabaseStage }>()
 
+// Expressions including Cache Key and Index Cond can contain account IDs and URLs.
+export function summarizePlanNode(node: Record<string, unknown>, depth: number) {
+  const entry: Record<string, number | string> = { depth }
+  const type = node["Node Type"]
+  if (typeof type === "string" && /^[A-Za-z ]{1,50}$/u.test(type))
+    entry.node = type
+  for (const name of [
+    "Startup Cost",
+    "Total Cost",
+    "Plan Rows",
+    "Plan Width",
+    // PostgreSQL 19 adds these estimates for Memoize nodes.
+    "Estimated Capacity",
+    "Estimated Distinct Lookup Keys",
+    "Estimated Lookups",
+    "Estimated Hit Percent",
+  ]) {
+    const value = node[name]
+    if (typeof value === "number") entry[name] = value
+  }
+  return entry
+}
+
 export function withDatabaseStage<T>(
   stage: DatabaseStage,
   operation: () => T,

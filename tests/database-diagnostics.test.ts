@@ -3,7 +3,11 @@ import type { Pool } from "pg"
 import { EventEmitter } from "node:events"
 import { trackPool } from "@/lib/db/cancellation"
 import { DataAccessError } from "@/lib/db/pool"
-import { safeDatabaseError, withDatabaseStage } from "@/lib/db/diagnostics"
+import {
+  safeDatabaseError,
+  summarizePlanNode,
+  withDatabaseStage,
+} from "@/lib/db/diagnostics"
 import { DatabaseTask, withDatabaseTask } from "@/lib/tasks/server"
 
 afterEach(() => {
@@ -28,6 +32,30 @@ function testPool() {
 }
 
 describe("database diagnostics", () => {
+  it("keeps PostgreSQL 19 Memoize estimates without exposing cache keys or expressions", () => {
+    const estimates = {
+      "Estimated Capacity": 10,
+      "Estimated Distinct Lookup Keys": 10,
+      "Estimated Lookups": 1000,
+      "Estimated Hit Percent": 99,
+    }
+    const node = {
+      "Node Type": "Memoize",
+      "Cache Key": "private.user_id",
+      "Plan Rows": 1,
+      "Index Cond": "private condition",
+    }
+    const summary = { depth: 2, node: "Memoize", "Plan Rows": 1 }
+    expect(summarizePlanNode(node, 2)).toEqual(summary)
+    expect(summarizePlanNode({ ...node, ...estimates }, 2)).toEqual({
+      ...summary,
+      ...estimates,
+    })
+    expect(summarizePlanNode({ "Estimated Lookups": "private" }, 0)).toEqual({
+      depth: 0,
+    })
+  })
+
   it("logs the failing history stage and safe error code without SQL, values or error details", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {})
     const { client, tracked } = testPool()
