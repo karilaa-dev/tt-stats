@@ -247,10 +247,14 @@ TEST_DB_URL=postgresql://postgres:postgres@127.0.0.1:5432/tt_stats_test \
 bun run test
 ```
 
-CI runs the main suite on PostgreSQL 16 and the database integration suite on
-PostgreSQL 19 with `pg_cron`. To include job management locally, set
+GitHub Actions runs lint, type checks, unit tests, the production and Railpack
+builds, and browser tests that need no seeded session. PostgreSQL integration
+tests, signed-in browser flows, and the proxy and cancellation scripts run
+locally against disposable databases.
+
+To include job management locally, set
 `RUN_PG_CRON_INTEGRATION=1` on a disposable server with `pg_cron` preloaded
-and `cron.database_name` set to the test database. CI sets
+and `cron.database_name` set to the test database. On PostgreSQL 19 set
 `cron.launch_active_jobs=off` so scheduled runs cannot race the tests.
 
 ## Routes

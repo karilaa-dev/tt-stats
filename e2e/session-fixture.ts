@@ -1,5 +1,14 @@
-import type { BrowserContext } from "@playwright/test"
-import { seedTestSession } from "../scripts/test-session.mjs"
+import { test, type BrowserContext } from "@playwright/test"
+import { seedTestSession as seedDatabaseSession } from "../scripts/test-session.mjs"
+
+export async function seedTestSession(telegramId?: string) {
+  test.skip(
+    Boolean(process.env.GITHUB_ACTIONS),
+    "Session fixtures require a disposable local PostgreSQL database"
+  )
+  return seedDatabaseSession(telegramId)
+}
+
 export async function loginAsAdmin(context: BrowserContext, baseURL: string) {
   const token = await seedTestSession()
   await context.addCookies([
@@ -12,4 +21,3 @@ export async function loginAsAdmin(context: BrowserContext, baseURL: string) {
     },
   ])
 }
-export { seedTestSession }
