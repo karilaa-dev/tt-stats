@@ -3,7 +3,7 @@ import { seedTestSession as seedDatabaseSession } from "../scripts/test-session.
 
 export async function seedTestSession(telegramId?: string) {
   test.skip(
-    Boolean(process.env.GITHUB_ACTIONS),
+    process.env.GITHUB_ACTIONS === "true",
     "Session fixtures require a disposable local PostgreSQL database"
   )
   return seedDatabaseSession(telegramId)
