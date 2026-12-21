@@ -1,5 +1,6 @@
 import "@/lib/server-only"
 import { createHash } from "node:crypto"
+import { getTelegramApiBaseUrl } from "@/lib/env"
 import { streamTelegramFile } from "@/lib/media/telegram"
 import { TELEGRAM_CHAT_CACHE_MS } from "./types"
 
@@ -12,7 +13,7 @@ export function createAvatarReader(
   return async (
     chatId: string,
     request: Request,
-    token = process.env.BOT_TOKEN
+    token = process.env.BOT_TOKEN?.trim()
   ) => {
     const missing = () =>
       new Response(null, {
@@ -29,7 +30,7 @@ export function createAvatarReader(
         if (!lookup) {
           lookup = (async () => {
             const response = await fetcher(
-              `https://api.telegram.org/bot${token}/getChat`,
+              `${getTelegramApiBaseUrl()}/bot${token}/getChat`,
               {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },

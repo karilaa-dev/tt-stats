@@ -63,8 +63,12 @@ Optional variables:
 
 ```dotenv
 DB_POOL_SIZE=5
-# Optional Telegram-calculated MAU; configure all three:
+# Match tt-bot and tt-scrap for chat lookups and saved media.
 BOT_TOKEN=12345:telegram-bot-token
+TELEGRAM_API_BASE_URL=https://api.telegram.org
+SCRAP_DB_SCHEMA=public
+
+# Telegram-calculated MAU also needs both MTProto credentials.
 TELEGRAM_API_ID=123456
 TELEGRAM_API_HASH=your-32-character-api-hash
 
@@ -73,6 +77,10 @@ VIDEO_INACTIVITY_WEBHOOK_URL=https://example.com/webhooks/tt-stats
 # VIDEO_INACTIVITY_NTFY_URL=https://ntfy.sh/private-topic
 # VIDEO_INACTIVITY_NTFY_TOKEN=optional-bearer-token
 ```
+
+Use `DB_URL` for the database containing the bot tables. The stats role needs its own setup permissions. For scraper monitoring, use the same `SCRAP_DB_SCHEMA` as tt-scrap in that database.
+
+Only set `TELEGRAM_API_BASE_URL` to a trusted Bot API server. Chat, avatar and media requests send `BOT_TOKEN` there. The server must support HTTP file downloads with relative file paths. OAuth and MTProto settings are independent.
 
 When a destination is configured, the app checks `public.videos` at startup and
 every minute. The rolling PostgreSQL refresh also emits a transactional `NOTIFY`
@@ -239,10 +247,14 @@ TEST_DB_URL=postgresql://postgres:postgres@127.0.0.1:5432/tt_stats_test \
 bun run test
 ```
 
-CI runs the main suite on PostgreSQL 16 and the database integration suite on
-PostgreSQL 19 with `pg_cron`. To include job management locally, set
+GitHub Actions runs lint, type checks, unit tests, the production and Railpack
+builds, and browser tests that need no seeded session. PostgreSQL integration
+tests, signed-in browser flows, and the proxy and cancellation scripts run
+locally against disposable databases.
+
+To include job management locally, set
 `RUN_PG_CRON_INTEGRATION=1` on a disposable server with `pg_cron` preloaded
-and `cron.database_name` set to the test database. CI sets
+and `cron.database_name` set to the test database. On PostgreSQL 19 set
 `cron.launch_active_jobs=off` so scheduled runs cannot race the tests.
 
 ## Routes

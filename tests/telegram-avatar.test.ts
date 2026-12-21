@@ -1,10 +1,40 @@
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { createAvatarReader } from "@/lib/telegram/avatar"
 
 const token = "123:test-token"
 const request = () => new Request("http://localhost/api/users/123/avatar")
 
+afterEach(() => vi.unstubAllEnvs())
+
 describe("Telegram profile avatars", () => {
+  it("uses the same bot and API root for chat, metadata and file requests", async () => {
+    vi.stubEnv("BOT_TOKEN", ` ${token} `)
+    vi.stubEnv("TELEGRAM_API_BASE_URL", " http://localhost:8081/tg/// ")
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          ok: true,
+          result: { id: 123, photo: { small_file_id: "photo" } },
+        })
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          ok: true,
+          result: { file_path: "photos/avatar.jpg" },
+        })
+      )
+      .mockResolvedValueOnce(new Response("photo"))
+    expect((await createAvatarReader(fetcher)("123", request())).status).toBe(
+      200
+    )
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+      `http://localhost:8081/tg/bot${token}/getChat`,
+      `http://localhost:8081/tg/bot${token}/getFile`,
+      `http://localhost:8081/tg/file/bot${token}/photos/avatar.jpg`,
+    ])
+  })
+
   it("proxies the small profile photo and caches its private file ID", async () => {
     const fetcher = vi.fn(async (url: string) => {
       if (url.endsWith("/getChat"))

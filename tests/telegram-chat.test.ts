@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { createChatReader } from "@/lib/telegram/chat"
 import { TELEGRAM_CHAT_CACHE_MS } from "@/lib/telegram/types"
 
@@ -12,8 +12,25 @@ const privateChat = {
 }
 const reply = (result: object) => Response.json({ ok: true, result })
 
+afterEach(() => vi.unstubAllEnvs())
+
 describe("Telegram chat lookup", () => {
+  it.each([
+    "ftp://host",
+    "https://user:pass@host",
+    "https://host/?q=1",
+    "https://host/#x",
+  ])("sends no credentials to an invalid Telegram API root %s", async (url) => {
+    vi.stubEnv("TELEGRAM_API_BASE_URL", url)
+    const fetcher = vi.fn()
+    expect(await createChatReader(fetcher)("123", token)).toEqual({
+      status: "unavailable",
+    })
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
   it("reads a private name and username, keeping only display fields", async () => {
+    vi.stubEnv("TELEGRAM_API_BASE_URL", undefined)
     const fetcher = vi.fn(async () =>
       reply({
         ...privateChat,

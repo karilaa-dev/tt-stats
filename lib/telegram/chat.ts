@@ -1,6 +1,7 @@
 import "@/lib/server-only"
 import { createHash } from "node:crypto"
 import { z } from "zod"
+import { getTelegramApiBaseUrl } from "@/lib/env"
 import { TELEGRAM_CHAT_CACHE_MS, type TelegramChatProfile } from "./types"
 
 const chatSchema = z.object({
@@ -28,7 +29,7 @@ export function createChatReader(
 
   return async (
     chatId: string,
-    token = process.env.BOT_TOKEN
+    token = process.env.BOT_TOKEN?.trim()
   ): Promise<TelegramChatProfile> => {
     if (!/^-?\d{1,20}$/u.test(chatId)) return { status: "unavailable" }
     if (!token?.trim()) return { status: "not_configured" }
@@ -44,7 +45,7 @@ export function createChatReader(
       let ttl = 60_000
       try {
         const response = await fetcher(
-          `https://api.telegram.org/bot${token}/getChat`,
+          `${getTelegramApiBaseUrl()}/bot${token}/getChat`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
