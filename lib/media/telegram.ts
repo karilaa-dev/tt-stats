@@ -1,11 +1,12 @@
 import "@/lib/server-only"
+import { getTelegramApiBaseUrl } from "@/lib/env"
 import { parseMediaId } from "./ids"
 import type { StoredMedia } from "./queries"
 import type { DownloadMedia } from "./types"
 
 export function mediaUnavailableReason(
   media: StoredMedia | null,
-  token = process.env.BOT_TOKEN
+  token = process.env.BOT_TOKEN?.trim()
 ): string | null {
   if (!media?.telegram_files?.length)
     return "No saved media is available for this download."
@@ -75,7 +76,7 @@ export class MediaError extends Error {
 export async function streamTelegramFile(
   file: NonNullable<StoredMedia["telegram_files"]>[number],
   request: Request,
-  token = process.env.BOT_TOKEN!,
+  token = process.env.BOT_TOKEN?.trim(),
   fetcher: (url: string, init?: RequestInit) => Promise<Response> = fetch
 ): Promise<Response> {
   const range = request.headers.get("range")
@@ -83,16 +84,16 @@ export async function streamTelegramFile(
     throw new MediaError("Invalid media range.", 416)
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(120_000)])
   try {
-    const metadata = await fetcher(
-      `https://api.telegram.org/bot${token}/getFile`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ file_id: file.file_id }),
-        signal,
-        redirect: "error",
-      }
-    )
+    if (!token)
+      throw new MediaError("Saved media previews are temporarily unavailable.")
+    const baseUrl = getTelegramApiBaseUrl()
+    const metadata = await fetcher(`${baseUrl}/bot${token}/getFile`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ file_id: file.file_id }),
+      signal,
+      redirect: "error",
+    })
     const result = await metadata.json()
     if (
       !metadata.ok ||
@@ -113,14 +114,11 @@ export async function streamTelegramFile(
     ) {
       throw new MediaError("Telegram returned an invalid file path.")
     }
-    const upstream = await fetcher(
-      `https://api.telegram.org/file/bot${token}/${path}`,
-      {
-        headers: range ? { Range: range } : {},
-        signal,
-        redirect: "error",
-      }
-    )
+    const upstream = await fetcher(`${baseUrl}/file/bot${token}/${path}`, {
+      headers: range ? { Range: range } : {},
+      signal,
+      redirect: "error",
+    })
     if (![200, 206, 416].includes(upstream.status)) {
       await upstream.body?.cancel()
       throw new MediaError(

@@ -22,7 +22,7 @@ const dbEnvSchema = z.object({
 })
 
 const telegramEnvSchema = z.object({
-  BOT_TOKEN: z.string().min(1),
+  BOT_TOKEN: z.string().trim().min(1),
   TELEGRAM_API_ID: z.coerce.number().int().positive(),
   TELEGRAM_API_HASH: z.string().regex(/^[a-fA-F0-9]{32}$/u),
 })
@@ -77,6 +77,17 @@ export type VideoMonitorEnv =
 
 export function getDbEnv(source: NodeJS.ProcessEnv = process.env): DbEnv {
   return dbEnvSchema.parse(source)
+}
+
+/** Only Bot API calls use this server. MTProto and OAuth have separate endpoints. */
+export function getTelegramApiBaseUrl(
+  source: NodeJS.ProcessEnv = process.env
+): string {
+  const value = source.TELEGRAM_API_BASE_URL?.trim()
+  if (!value) return "https://api.telegram.org"
+  if (/[?#]/u.test(value) || !optionalHttpUrl.safeParse(value).success)
+    throw new Error("Invalid TELEGRAM_API_BASE_URL")
+  return value.replace(/\/+$/u, "")
 }
 
 export function getTelegramEnv(
