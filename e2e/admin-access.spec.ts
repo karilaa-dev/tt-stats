@@ -39,29 +39,30 @@ test("Telegram login replaces the token form and admin navigation follows the se
   await expect(page).toHaveURL(/\/admin$/)
 })
 
-test("private deep links redirect before loading private data", async ({
-  page,
-}) => {
-  const requests: string[] = []
-  page.on("request", (request) => {
-    if (
-      /\/_actions\/(getUser|getStatsJobs|getTelegramChat)/u.test(request.url())
-    )
-      requests.push(request.url())
-  })
-  for (const path of [
-    "/dashboard/users?id=123456789",
-    "/dashboard/jobs",
-    "/dashboard/accounts",
-  ]) {
+for (const path of [
+  "/dashboard/users?id=123456789",
+  "/dashboard/jobs",
+  "/dashboard/accounts",
+]) {
+  test(`${path} redirects before loading private data`, async ({ page }) => {
+    const requests: string[] = []
+    page.on("request", (request) => {
+      if (
+        /\/_actions\/(getUser|getStatsJobs|getTelegramChat|getScraperStatus)/u.test(
+          request.url()
+        )
+      )
+        requests.push(request.url())
+    })
     await page.goto(path)
     await expect(page).toHaveURL(/\/admin$/)
+    await expect(page.locator("astro-island[ssr]")).toHaveCount(0)
     await expect(
       page.getByRole("heading", { name: "Admin access", exact: true })
     ).toBeVisible()
-  }
-  expect(requests).toEqual([])
-})
+    expect(requests).toEqual([])
+  })
+}
 
 test("server authorization uses Telegram sessions and rejects the retired token endpoint", async ({
   request,
