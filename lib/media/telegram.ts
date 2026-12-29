@@ -56,7 +56,9 @@ export function describeMedia(
       ? []
       : (media?.telegram_files ?? []).map((file) => ({
           position: file.position,
-          mediaType: file.media_type,
+          // X animations are stored as silent MP4s by Telegram.
+          mediaType:
+            file.media_type === "animation" ? "video" : file.media_type,
           url: `/api/media/${downloadId}/${file.position}`,
         })),
   }
@@ -128,7 +130,7 @@ export async function streamTelegramFile(
     const headers = new Headers({
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
-      "Content-Type": file.media_type === "video" ? "video/mp4" : "image/jpeg",
+      "Content-Type": file.media_type === "photo" ? "image/jpeg" : "video/mp4",
       "Content-Disposition": "inline",
       "Cross-Origin-Resource-Policy": "same-origin",
     })
