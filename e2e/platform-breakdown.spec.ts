@@ -50,6 +50,21 @@ test("platform views preserve filters, reloads, and browser history", async ({
   await expect(
     page.getByText("TikTok downloads", { exact: true })
   ).toBeVisible()
+  await platforms.getByRole("button", { name: "X", exact: true }).click()
+  await expect(page).toHaveURL(/platform=x/)
+  await expect(
+    page.getByRole("heading", { name: "X · Groups", exact: true })
+  ).toBeVisible()
+  await expect(page.getByText("X downloads", { exact: true })).toBeVisible()
+  await expect(
+    page.getByText("Photos and albums", { exact: true })
+  ).toBeVisible()
+  await expect(page.getByText("Music downloads", { exact: true })).toBeHidden()
+  expect(new URL(page.url()).searchParams.get("range")).toBe("7d")
+  await page.goBack()
+  await expect(
+    page.getByText("TikTok downloads", { exact: true })
+  ).toBeVisible()
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth
@@ -76,7 +91,23 @@ test("platform selection is server rendered and localized without overflow", asy
       .getByRole("group", { name: "Платформа завантажень", exact: true })
       .getByRole("button", { name: "Instagram", exact: true })
   ).toHaveAttribute("aria-pressed", "true")
-  await page.setViewportSize({ width: 360, height: 800 })
+  await page.setViewportSize({ width: 320, height: 800 })
+  const toggles = page.getByRole("group", {
+    name: "Платформа завантажень",
+    exact: true,
+  })
+  await toggles.getByRole("button", { name: "X", exact: true }).click()
+  await expect(
+    page.getByText("Завантаження з X", { exact: true })
+  ).toBeVisible()
+  await expect(page.getByText("Фото й альбоми", { exact: true })).toBeVisible()
+  expect(
+    await toggles
+      .getByRole("button")
+      .evaluateAll((buttons) =>
+        buttons.every((button) => button.scrollWidth <= button.clientWidth + 1)
+      )
+  ).toBe(true)
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth

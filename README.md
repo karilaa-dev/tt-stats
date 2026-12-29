@@ -343,7 +343,10 @@ capacity so a saturated statistics pool cannot block logout or cancellation.
 
 **@ttgrab Wrapped 2026** appears on My profile after Telegram login from
 December 1, 2026 through January 31, 2027 (UTC). Opening it generates a recap
-of personal video, image and audio downloads since January 1, 2026. **Images**
+of personal video, image and audio downloads since January 1, 2026. Wrapped
+excludes X posts from every calculation, including activity days, streaks,
+creator counts, inline sends and highlights. An account with only X downloads
+has no recap. **Images**
 counts downloaded image posts, with each multi-image post counted once. December
 shows the year to date. January covers the completed year, with a separate
 five-minute cache entry. The recap uses UTC days and ignores undated and
@@ -467,40 +470,28 @@ limit, rejects cross-origin mutations, and disables shared caching of private
 responses. Production CSP hashes Astro scripts;
 inline styles remain permitted for the component and chart libraries.
 
-## Deploying the new rankings
+## Deploying platform rankings and breakdowns
 
-Top videos now ranks **All platforms**, **TikTok**, and **Instagram** separately
-for every period. Each platform keeps its own top 1,000, so Instagram is not
-limited to the videos that also reach the combined ranking. This is snapshot
-definitions version 11 (`ranking_version = 5`). After deploying, use
-**Operations → Update database definitions** and let both rolling and daily
-rebuilds complete; Top videos shows its unavailable state until then. The update
-adds a `platform` column to `tt_stats_cache.popular_videos`, keeps existing rows
-as All platforms, and changes its primary key to `(range, platform, position)`.
-No grants or source indexes change.
+**All platforms**, **TikTok**, **Instagram** and **X** each have their own top
+1,000 videos for every period. Breakdown uses the same platform filter together
+with audience and period. The URL preserves the selected filters.
 
-Breakdown now supports **All platforms**, **TikTok**, and **Instagram**, together
-with the existing audience and period filters. Platform selection is saved in
-the URL. Install snapshot definitions version 10 using **Operations → Update
-database definitions** and let both rolling and daily rebuilds complete. Separate
-runtime roles also need the updated `003_stats_snapshot_grants.sql` grants.
-Platform views show an unavailable state until their snapshots are ready.
+Deploy the X-capable bot so its database accepts `video_details.platform = 'x'`.
+For stats, install snapshot definitions **12** using **Operations → Update
+database definitions**. This widens the platform checks on existing snapshot
+tables and queues both rolling and daily rebuilds. Wait for all four periods
+to reach `ranking_version = 6` before using Top videos. The dashboard shows
+the unavailable state while the new snapshots are pending.
 
-Platform attribution comes from `video_details.platform`; older downloads without
-that identity remain in All platforms only. Download totals include videos and
-image albums; music is counted separately and belongs to TikTok. Registered chats
-are global and appear only in All platforms. Page reads use indexed snapshot rows
-and do not scan source download history.
+Manual installations use the SQL procedure above. Apply missing indexes from
+`database/002_stats_snapshot_indexes.sql` outside a transaction. Separate
+runtime roles need the grants in `003_stats_snapshot_grants.sql`.
 
-The ranking with first and last download dates is schema version 9. In
-Operations, **Update database definitions** installs the change and queues both
-rolling and daily rebuilds. A manual installation uses the documented SQL
-procedure. Apply any missing indexes from `database/002_stats_snapshot_indexes.sql`
-outside a transaction. All four ranking periods must reach
-`ranking_version = 5` (version 11 definitions, above). The app waits for
-rankings with the new date fields
-while that refresh is pending. Schedule the update during deployment;
-Top videos is unavailable until the definitions and rankings are ready.
+Breakdown attributes downloads using `video_details.platform`. Older downloads
+without that identity appear only in All platforms. Download totals include
+single videos, photos and albums. Music is counted separately for TikTok.
+Registered chats are global and appear only in All platforms. Page reads use
+indexed snapshot rows.
 
 The source bot tables are not rewritten. Added source indexes support identity
 and first-download comparisons. Personal history comparisons require a stable
@@ -565,8 +556,8 @@ public, other previews require ownership or admin access, and arbitrary user
 lookups require admin access. Ranking counts distinct chats, counting each group
 as one chat and excluding placeholder ID zero. Only video downloads count: audio
 (`music`) and image albums are excluded. A **Platform** filter selects All
-platforms, TikTok, or Instagram and is saved in the URL; each row shows the
-video's platform logo.
+platforms, TikTok, Instagram or X. The URL preserves this choice and each row
+shows the video's platform logo.
 Only events with a stable `video_details_id` and a non-empty platform video ID
 participate. Legacy links are excluded before selecting the top 1,000. The table
 displays the platform video ID, first download, and last download within the
@@ -777,10 +768,12 @@ newest or oldest of those downloads to match the chosen order. Legacy links
 without an ID are never merged. Both support Newest/Oldest ordering; Popular
 first ranks by other downloaders, then applies the chosen chronological order
 and event-ID tie-breaker. A **Platform** filter (All platforms, TikTok,
-Instagram) applies to both categories and is saved in the URL. Audio is TikTok
-only; downloads without video details appear only under All platforms. Each row
-shows its platform. Unknown timestamps sort
-last. Legacy `sort=popular` URLs select Popular + Newest. Filters reset pagination.
+Instagram or X) applies to both categories and is saved in the URL. X post IDs
+stay as decimal strings. History links use `https://x.com/<handle>/status/<id>`
+and show available likes and views. The Albums filter includes single photos and
+mixed photo/video posts. CSV exports retain the original shared link. Audio is
+TikTok only. Downloads without video details appear only under All platforms.
+Unknown timestamps sort last. Legacy `sort=popular` URLs select Popular + Newest. Filters reset pagination.
 Albums support previous/next buttons, horizontal swipes, and keyboard arrows,
 without automatic advancement or wrapping.
 

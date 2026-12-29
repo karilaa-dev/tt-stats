@@ -10,6 +10,7 @@ import {
   isFakeDataEnabled,
 } from "@/lib/dev/fake-data"
 import { getPopularVideosRaw } from "@/lib/media/queries"
+import { POPULAR_RANKING_VERSION } from "@/lib/media/types"
 import { getTelegramMauRaw } from "@/lib/telegram/mau"
 import type { TelegramMau } from "@/lib/telegram/types"
 import {
@@ -77,8 +78,9 @@ export const loadPopularVideos = async (
 ) =>
   fake()
     ? getFakePopularVideos(page, range, 20, platform)
-    : snapshotRead(`popular-videos:v5:${range}:${platform}:${page}`, () =>
-        getPopularVideosRaw(page, undefined, range, platform)
+    : snapshotRead(
+        `popular-videos:v${POPULAR_RANKING_VERSION}:${range}:${platform}:${page}`,
+        () => getPopularVideosRaw(page, undefined, range, platform)
       )
 
 export const loadTelegramMau = async (): Promise<TelegramMau> =>

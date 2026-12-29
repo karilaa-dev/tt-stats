@@ -124,6 +124,17 @@ test("top videos rank each platform separately and mark every video's platform",
   await expect(page).toHaveURL(/platform=tiktok/)
   await expect(rows).toHaveCount(21)
   await expect(table.locator('[data-platform="instagram"]')).toHaveCount(0)
+  await platforms.getByRole("button", { name: "X", exact: true }).click()
+  await expect(page).toHaveURL(/platform=x/)
+  await expect(
+    page.getByText("Top 1,000 X videos", { exact: true })
+  ).toBeVisible()
+  await expect(rows).toHaveCount(2)
+  await expect(rows.nth(1)).toContainText("1950259395432239395")
+  await expect(rows.nth(1).locator('[data-platform="x"]')).toHaveAttribute(
+    "title",
+    "X"
+  )
   await platforms
     .getByRole("button", { name: "All platforms", exact: true })
     .click()
@@ -247,6 +258,62 @@ test("profile history filters by platform and Popular lists each post once", asy
       () => document.documentElement.scrollWidth <= innerWidth
     )
   ).toBe(true)
+})
+
+test("X history shows counts and opens a mixed photo and video album", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await loginAsAdmin(context, baseURL!)
+  await serveMedia(page, "sound.mp4", "video")
+  await page.route("**/api/media/8999", (route) =>
+    route.fulfill({
+      json: {
+        unavailableReason: null,
+        items: [
+          { position: 0, mediaType: "photo", url: "/favicon.png" },
+          { position: 1, mediaType: "video", url: "/api/media/8999/1" },
+        ],
+      },
+    })
+  )
+  await open(page, "/dashboard/me?platform=x")
+  const history = page.getByRole("list", {
+    name: "Download history",
+    exact: true,
+  })
+  const rows = history.getByRole("listitem")
+  await expect(rows).toHaveCount(2)
+  await expect(history.locator('[data-platform="x"]')).toHaveCount(2)
+  await expect(rows.first()).toContainText("25.7K")
+  await expect(rows.first()).toContainText("1.2K")
+  await expect(rows.last().locator(".download-engagement strong")).toHaveText(
+    "0"
+  )
+  const post = "1950259395432239396"
+  await expect(rows.last().getByRole("link", { name: post })).toHaveAttribute(
+    "href",
+    `https://x.com/demo/status/${post}`
+  )
+  await page
+    .getByRole("group", { name: "Media type", exact: true })
+    .getByRole("button", { name: "Albums", exact: true })
+    .click()
+  await expect(page).toHaveURL(/platform=x/)
+  await expect(rows).toHaveCount(1)
+  await rows.first().getByRole("button", { name: "View media" }).click()
+  const dialog = page.getByRole("dialog", { name: "Saved media" })
+  const photo = dialog.getByRole("img", { name: "Downloaded image 1" })
+  await expect(photo).toBeVisible()
+  await expect(dialog.getByText("1 / 2")).toBeVisible()
+  await dialog.getByRole("button", { name: "Next item" }).click()
+  const video = dialog.getByLabel("Saved video 2")
+  await expect(video).toHaveAttribute("src", "/api/media/8999/1")
+  await expect(video).toHaveJSProperty("videoWidth", 64)
+  await expect(dialog.getByText("2 / 2")).toBeVisible()
+  await dialog.getByRole("button", { name: "Previous item" }).click()
+  await expect(photo).toBeVisible()
 })
 
 test("audio downloads play in the audio player", async ({

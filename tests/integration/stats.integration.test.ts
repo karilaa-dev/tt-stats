@@ -6,6 +6,7 @@ import {
 } from "@/lib/stats/cached"
 import { initializeWebsiteSchema } from "@/lib/db/website"
 import { canReadMedia } from "@/lib/media/access"
+import { POPULAR_RANKING_VERSION } from "@/lib/media/types"
 import { getUserActivityRaw } from "@/lib/stats/user-activity"
 import { getUserWrappedRaw } from "@/lib/stats/wrapped"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
@@ -58,13 +59,20 @@ integration("PostgreSQL statistics queries", () => {
         "INSERT INTO users(user_id) VALUES (998080), (998081), (998082)"
       )
       await client.query(`INSERT INTO video_details(pk_id, platform, platform_video_id, creator_username)
-        VALUES (998080, 'tiktok', '998080', '@Demo'), (998081, 'instagram', 'reel', 'demo')`)
+        VALUES (998080, 'tiktok', '998080', '@Demo'), (998081, 'instagram', 'reel', 'demo'),
+          (998083, 'x', '1987654321098765432', 'excluded')`)
+      // X would add a third streak day, a winning creator, inline sends and
+      // a popular video. Account 998082 has only X until the inline test.
       await client.query(
         `INSERT INTO videos(user_id, video_details_id, downloaded_at, shared_link, media_kind, delivery_surface)
         VALUES (998080, 998080, $1::bigint - 1, 'old', 'video', 'chat'),
           (998080, 998080, $1, 'post', 'video', 'chat'),
           (998080, 998081, $1, 'album', 'images', 'chat'),
           (998080, NULL, $1::bigint + 86400, 'legacy', 'video', 'chat'),
+          (998080, 998083, $1::bigint + 172800, 'x mixed', 'video', 'inline'),
+          (998080, 998083, $1::bigint + 172801, 'x repeat', 'video', 'chat'),
+          (998080, 998083, $1::bigint + 172802, 'x album', 'images', 'chat'),
+          (998082, 998083, $1::bigint + 172803, 'x only', 'video', 'inline'),
           (998080, 998080, NULL, 'undated', 'video', 'chat'),
           (998081, 998080, $1, 'another account', 'video', 'chat')`,
         [start]
@@ -111,7 +119,7 @@ integration("PostgreSQL statistics queries", () => {
           },
         ],
       })
-      expect(await getUserWrappedRaw("998082", 2026, db)).toBeNull()
+      expect(await getUserWrappedRaw("998082", 2026, db, end * 1000)).toBeNull()
       // Inline is a subset of the same downloads, scoped to the sender.
       await client.query(
         `INSERT INTO videos(user_id, video_details_id, downloaded_at, shared_link, media_kind, delivery_surface)
@@ -310,10 +318,11 @@ integration("PostgreSQL statistics queries", () => {
           })
         ).items.map((item) => item.id)
       ).toEqual(["audio:998091", "998090", "audio:998090"])
-      // Music records are TikTok sounds; none of them are Instagram downloads.
+      // Music records are TikTok sounds only.
       for (const [platform, total] of [
         ["tiktok", "4"],
         ["instagram", "0"],
+        ["x", "0"],
         ["all", "4"],
       ] as const)
         expect(
@@ -936,6 +945,10 @@ integration("PostgreSQL statistics queries", () => {
         "utf8"
       )
     )
+    // Model the bot's X migration without editing the frozen release fixture.
+    await pool.query(`ALTER TABLE public.video_details
+      DROP CONSTRAINT video_details_platform_check,
+      ADD CONSTRAINT video_details_platform_check CHECK (platform IN ('tiktok', 'instagram', 'x'))`)
     await pool.query(
       `INSERT INTO users (user_id, registered_at, lang, link, file_mode) VALUES
        (1, $1, 'en', 'alpha', TRUE),
@@ -1110,7 +1123,14 @@ integration("PostgreSQL statistics queries", () => {
         "INSERT INTO users(user_id) VALUES (998100), (-998100)"
       )
       await client.query(`INSERT INTO video_details(pk_id, platform, platform_video_id) VALUES
-        (998100, 'tiktok', 'platform-tiktok'), (998101, 'instagram', 'platform-instagram')`)
+        (998100, 'tiktok', 'platform-tiktok'), (998101, 'instagram', 'platform-instagram'),
+        (998102, 'x', '1987654321098765432'), (998103, 'x', '1987654321098765433')`)
+      await client.query(`UPDATE video_details SET
+        canonical_link = 'https://twitter.com/demo/status/1987654321098765432/photo/1?ref=abc',
+        views_display = '1.2M', likes_display = '23K', telegram_bot_id = 123,
+        telegram_files = '[{"position":0,"media_type":"photo","file_id":"photo","file_unique_id":"a"},
+                           {"position":1,"media_type":"video","file_id":"video","file_unique_id":"b"}]'
+        WHERE pk_id = 998102`)
       await client.query(
         `INSERT INTO videos(user_id, video_details_id, downloaded_at, shared_link, media_kind, delivery_surface, cache_hit) VALUES
         (998100, 998100, $1 - 10, 'https://example.test/tiktok-video', 'video', 'chat', TRUE),
@@ -1119,11 +1139,45 @@ integration("PostgreSQL statistics queries", () => {
         (998100, 998100, $1 - 86401, 'https://example.test/tiktok-older', 'video', 'chat', FALSE),
         (998100, 998101, $1 - 30, 'https://example.test/instagram-video', 'video', 'chat', TRUE),
         (-998100, 998101, $1 - 40, 'https://example.test/instagram-album', 'images', 'chat', TRUE),
+        (998100, 998102, $1 - 41, 'https://x.com/demo/status/1987654321098765432', 'video', 'inline', FALSE),
+        (-998100, 998102, $1 - 42, 'https://x.com/demo/status/1987654321098765432', 'video', 'chat', TRUE),
+        (998100, 998103, $1 - 43, 'https://x.com/demo/status/1987654321098765433', 'images', 'chat', FALSE),
         (998100, NULL, $1 - 50, 'https://www.tiktok.com/@legacy/video/123', 'video', 'chat', TRUE),
         (0, 998100, $1 - 60, 'https://example.test/zero-chat', 'video', 'chat', TRUE),
         (998100, 998101, $1, 'https://example.test/unfinished', 'video', 'chat', TRUE)`,
         [end]
       )
+      const history = await getUserDownloadsRaw("998100", 1, 20, db, {
+        platform: "x",
+        mediaKind: "all",
+        discovery: "all",
+        sort: "newest",
+      })
+      expect(history.total).toBe("2")
+      expect(history.items).toMatchObject([
+        {
+          platform: "x",
+          mediaKind: "video",
+          videoId: "1987654321098765432",
+          canonicalUrl: "https://x.com/demo/status/1987654321098765432",
+          hasSavedMedia: true,
+          viewsDisplay: "1.2M",
+          likesDisplay: "23K",
+          otherUniqueChats: "1",
+        },
+        {
+          platform: "x",
+          mediaKind: "images",
+          canonicalUrl: "https://x.com/i/status/1987654321098765433",
+          hasSavedMedia: false,
+        },
+      ])
+      expect(
+        (await getStoredMedia(history.items[0]!.id, db))?.telegram_files
+      ).toMatchObject([
+        { position: 0, media_type: "photo", file_id: "photo" },
+        { position: 1, media_type: "video", file_id: "video" },
+      ])
       await client.query(
         "CALL tt_stats_cache.refresh_rolling_24h(to_timestamp($1))",
         [end]
@@ -1156,10 +1210,45 @@ integration("PostgreSQL statistics queries", () => {
           cacheHits: "2",
         })
         expect(instagram.music).toEqual({ total: "0", uniqueUsers: "0" })
+        const x = await getPlatformStatsBreakdownRaw("all", range, "x", db)
+        expect(x.downloads).toEqual({
+          total: "3",
+          uniqueUsers: "2",
+          images: "1",
+          uniqueImageUsers: "1",
+          cacheHits: "1",
+        })
+        expect(x.music).toEqual({ total: "0", uniqueUsers: "0" })
+        expect(
+          (await getPlatformStatsBreakdownRaw("groups", range, "x", db))
+            .downloads.total
+        ).toBe("1")
+        expect(
+          (await getPlatformStatsBreakdownRaw("users", range, "x", db))
+            .downloads.total
+        ).toBe("2")
+        const ranking = await getPopularVideosRaw(1, db, range, "x")
+        expect(ranking.items).toMatchObject([
+          {
+            platform: "x",
+            videoId: "1987654321098765432",
+            uniqueChats: "2",
+            hasSavedMedia: true,
+          },
+        ])
+        expect(
+          await canReadMedia(
+            { admin: false, user: null },
+            ranking.items[0]!.downloadId,
+            db
+          )
+        ).toBe(true)
         const aggregate = await getStatsBreakdownRaw("all", range, db)
         expect(tiktok.music).toEqual(aggregate.music)
         expect(BigInt(aggregate.downloads.total)).toBeGreaterThan(
-          BigInt(tiktok.downloads.total) + BigInt(instagram.downloads.total)
+          BigInt(tiktok.downloads.total) +
+            BigInt(instagram.downloads.total) +
+            BigInt(x.downloads.total)
         )
         const privateUsers = await getPlatformStatsBreakdownRaw(
           "users",
@@ -1271,6 +1360,67 @@ integration("PostgreSQL statistics queries", () => {
           (p) => p.count === 0
         )
       ).toBe(true)
+    } finally {
+      await client.query("ROLLBACK")
+      client.release()
+    }
+  })
+
+  it("upgrades the installed platform checks repeatedly without losing existing snapshots", async () => {
+    const schema = await readFile(
+      new URL("../../database/001_stats_snapshot_schema.sql", import.meta.url),
+      "utf8"
+    )
+    // Keep both installations inside the same rollback-only test transaction.
+    const definitions = schema.replace(/^BEGIN;|COMMIT;\s*$/gu, "")
+    const client = await pool.connect()
+    try {
+      await client.query("BEGIN")
+      await client.query(`
+        DELETE FROM tt_stats_cache.platform_breakdown WHERE platform = 'x';
+        ALTER TABLE tt_stats_cache.platform_breakdown
+          DROP CONSTRAINT platform_breakdown_platform_check,
+          ADD CHECK (platform IN ('tiktok', 'instagram'));
+        ALTER TABLE tt_stats_cache.popular_videos
+          DROP CONSTRAINT popular_videos_platform_check,
+          ADD CHECK (platform IN ('all', 'tiktok', 'instagram'));
+        INSERT INTO tt_stats_cache.popular_videos
+          (platform, position, download_id, shared_link, downloads, unique_chats)
+          VALUES ('instagram', 1, 998104, 'saved', 1, 1);
+      `)
+      await client.query(definitions)
+      await client.query(`
+        INSERT INTO tt_stats_cache.platform_breakdown
+          (scope, range, platform, chats, downloads, download_users, images, image_users, music, music_users)
+          VALUES ('all', '24h', 'x', 1, 1, 1, 0, 0, 0, 0);
+        INSERT INTO tt_stats_cache.popular_videos
+          (platform, position, download_id, shared_link, downloads, unique_chats)
+          VALUES ('x', 1, 998105, 'new', 1, 1);
+      `)
+      await client.query(definitions)
+      expect(
+        (
+          await client.query(
+            "SELECT platform FROM tt_stats_cache.popular_videos WHERE download_id IN (998104, 998105) ORDER BY platform"
+          )
+        ).rows
+      ).toEqual([{ platform: "instagram" }, { platform: "x" }])
+      expect(
+        (
+          await client.query(
+            "SELECT downloads FROM tt_stats_cache.platform_breakdown WHERE platform = 'x'"
+          )
+        ).rows
+      ).toEqual([{ downloads: "1" }])
+      for (const table of ["platform_breakdown", "popular_videos"]) {
+        await client.query("SAVEPOINT invalid_platform")
+        await expect(
+          client.query(
+            `UPDATE tt_stats_cache.${table} SET platform = 'unsupported' WHERE platform = 'x'`
+          )
+        ).rejects.toMatchObject({ code: "23514" })
+        await client.query("ROLLBACK TO SAVEPOINT invalid_platform")
+      }
     } finally {
       await client.query("ROLLBACK")
       client.release()
@@ -1596,7 +1746,7 @@ integration("PostgreSQL statistics queries", () => {
       ).toBe(true)
       // Old snapshots must not restore legacy public media or stale rankings.
       await client.query(
-        "UPDATE tt_stats_cache.popular_videos_metadata SET ranking_version = 2"
+        "UPDATE tt_stats_cache.popular_videos_metadata SET ranking_version = 5"
       )
       await expect(getPopularVideosRaw(1, db)).rejects.toMatchObject({
         kind: "snapshotsMissing",
@@ -1621,8 +1771,8 @@ integration("PostgreSQL statistics queries", () => {
       })
       await client.query("DELETE FROM tt_stats_cache.popular_videos")
       await client.query(
-        "INSERT INTO tt_stats_cache.popular_videos_metadata (singleton, refreshed_at, ranking_version) VALUES (TRUE, to_timestamp($1), 5)",
-        [now]
+        "INSERT INTO tt_stats_cache.popular_videos_metadata (singleton, refreshed_at, ranking_version) VALUES (TRUE, to_timestamp($1), $2)",
+        [now, POPULAR_RANKING_VERSION]
       )
       expect(await getPopularVideosRaw(1, db)).toEqual({
         items: [],
@@ -1895,6 +2045,32 @@ integration("PostgreSQL statistics queries", () => {
     } finally {
       await client.query("ROLLBACK")
       client.release()
+    }
+  })
+
+  it("includes X status links for videos and albums in the ordinary CSV export", async () => {
+    try {
+      await pool.query(`
+        INSERT INTO users(user_id) VALUES (998106);
+        INSERT INTO video_details(pk_id, platform, platform_video_id) VALUES
+          (998106, 'x', '1987654321098765432'), (998107, 'x', '1987654321098765433');
+        INSERT INTO videos(user_id, video_details_id, downloaded_at, shared_link, media_kind, delivery_surface) VALUES
+          (998106, 998106, 1730000000, 'https://x.com/demo/status/1987654321098765432', 'video', 'chat'),
+          (998106, 998107, 1730000001, 'https://twitter.com/demo/status/1987654321098765433', 'images', 'inline');
+      `)
+      const csv = await (await getHistoryCsvResponse("998106")).text()
+      expect(csv).toContain(
+        "https://x.com/demo/status/1987654321098765432,video"
+      )
+      expect(csv).toContain(
+        "https://twitter.com/demo/status/1987654321098765433,images"
+      )
+    } finally {
+      await pool.query(`
+        DELETE FROM videos WHERE user_id = 998106;
+        DELETE FROM video_details WHERE pk_id IN (998106, 998107);
+        DELETE FROM users WHERE user_id = 998106;
+      `)
     }
   })
 

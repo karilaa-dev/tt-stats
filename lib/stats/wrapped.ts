@@ -154,6 +154,8 @@ export async function getUserWrappedRaw(
           lower(ltrim(trim(d.creator_username), '@')) AS username
         FROM history h LEFT JOIN public.video_details d ON d.pk_id = h.video_details_id
         WHERE h.downloaded_at >= $2::bigint AND h.downloaded_at < $3::bigint
+          -- Exclude X before computing any recap metrics. Preserve legacy events without details.
+          AND d.platform IS DISTINCT FROM 'x'
       ), daily AS (
         SELECT day, count(*) FILTER (WHERE media_kind = 'video') AS videos,
           count(*) FILTER (WHERE media_kind = 'images') AS albums,

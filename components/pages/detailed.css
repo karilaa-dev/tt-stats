@@ -41,9 +41,3 @@
     width: 100%;
   }
 }
-@media (max-width: 399px) {
-  /* Three labelled segments fit on narrow phones once the logos drop out. */
-  .breakdown-platform-toggle .control-toggle svg {
-    display: none;
-  }
-}

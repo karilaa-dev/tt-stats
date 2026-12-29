@@ -13,6 +13,7 @@ import {
   parseSeriesMetric,
   parseStatsRange,
   parseTelegramId,
+  parseVideoPlatform,
 } from "@/lib/stats/validation"
 
 describe("statistics validation", () => {
@@ -21,10 +22,23 @@ describe("statistics validation", () => {
     expect(parseChatScope("unknown")).toBe("all")
     expect(parseStatsRange("31d")).toBe("31d")
     expect(parseStatsRange("yesterday")).toBe("24h")
-    for (const platform of ["all", "tiktok", "instagram"] as const)
+    for (const platform of ["all", "tiktok", "instagram", "x"] as const) {
       expect(parseDownloadPlatform(platform)).toBe(platform)
-    for (const value of [null, undefined, "youtube", "TikTok", {}, ["tiktok"]])
+      expect(parseVideoPlatform(platform)).toBe(
+        platform === "all" ? null : platform
+      )
+    }
+    for (const value of [
+      null,
+      undefined,
+      "youtube",
+      "TikTok",
+      {},
+      ["tiktok"],
+    ]) {
       expect(parseDownloadPlatform(value)).toBe("all")
+      expect(parseVideoPlatform(value)).toBeNull()
+    }
     for (const value of ["users", "groups", "all"] as const)
       expect(parseChatScope(value)).toBe(value)
     for (const value of ["24h", "7d", "31d", "all"] as const)

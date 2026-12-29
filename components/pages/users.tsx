@@ -532,7 +532,7 @@ function UserWorkspace({ userId, own }: { userId: string; own: boolean }) {
           {platform !== "all" ? (
             <p className="history-filter-note">
               <T>
-                {platform === "instagram"
+                {platform !== "tiktok"
                   ? "Older downloads without platform information appear only under All platforms. Audio downloads are recorded for TikTok only."
                   : "Older downloads without platform information appear only under All platforms."}
               </T>

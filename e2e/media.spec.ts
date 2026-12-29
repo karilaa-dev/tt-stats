@@ -25,9 +25,9 @@ test("history opens media and links cache-hit downloads to other chats", async (
     .getByRole("switch", { name: "Show only records with media preview" })
     .click()
   // Two audio downloads have a saved sound and offer the audio player.
-  await expect(history.getByRole("listitem")).toHaveCount(19)
+  await expect(history.getByRole("listitem")).toHaveCount(20)
   await expect(history.getByRole("button", { name: "View media" })).toHaveCount(
-    17
+    18
   )
   await expect(history.getByRole("button", { name: "Play audio" })).toHaveCount(
     2
@@ -62,6 +62,7 @@ test("top videos show ranked counts and preserve page navigation", async ({
   isMobile,
 }) => {
   await page.goto("/dashboard/videos?range=all")
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0)
   const table = page.getByRole("table", { name: "Most downloaded videos" })
   await expect(table).toBeVisible()
   await expect(table.getByRole("row").nth(1)).toContainText("60")
