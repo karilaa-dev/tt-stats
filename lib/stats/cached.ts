@@ -6,7 +6,7 @@ import { getDownloadersRaw } from "@/lib/media/queries"
 import type { HistoryFilters, UserActivityRange, WrappedSeason } from "./types"
 export const getCachedUserWrapped = (userId: string, season: WrappedSeason) =>
   cachedQuery(
-    "account-wrapped:v6",
+    "account-wrapped:v7",
     { userId, ...season, visibility: "account" },
     async () => {
       const generatedAt = Date.now()
@@ -42,8 +42,8 @@ export const getCachedUserDownloads = (
   filters: HistoryFilters
 ) =>
   cachedQuery(
-    // v4: platform attribution, platform filter, and one row per popular post.
-    "account-history:v4",
+    // v5 adds X attribution and canonical links.
+    "account-history:v5",
     {
       userId,
       page,

@@ -8,6 +8,49 @@ const metadata = {
   mediaKind: "video",
 }
 describe("history platform links", () => {
+  it("canonicalizes X and Twitter status links without rounding the post ID", () => {
+    const id = "1987654321098765432"
+    const expected = `https://x.com/demo_1/status/${id}`
+    for (const link of [
+      expected,
+      `https://www.x.com/demo_1/status/${id}/photo/2?share=1`,
+      `https://mobile.twitter.com/demo_1/status/${id}/video/1#video`,
+      `http://twitter.com/demo_1/statuses/${id}/`,
+    ])
+      expect(fullPostUrl(link)).toBe(expected)
+    expect(fullPostUrl(`https://x.com/i/web/status/${id}`)).toBe(
+      `https://x.com/i/status/${id}`
+    )
+
+    const x = { ...metadata, platform: "x", videoId: id, creator: "@demo_1" }
+    expect(canonicalPostUrl(x)).toBe(expected)
+    expect(
+      canonicalPostUrl({
+        ...x,
+        creator: null,
+        canonicalLink: `https://twitter.com/demo_1/status/${id}`,
+      })
+    ).toBe(expected)
+    expect(
+      canonicalPostUrl({
+        ...x,
+        canonicalLink: "https://x.com/wrong/status/123",
+      })
+    ).toBe(expected)
+    expect(
+      canonicalPostUrl({ ...x, creator: "bad/name", mediaKind: "images" })
+    ).toBe(`https://x.com/i/status/${id}`)
+    for (const videoId of [
+      "0",
+      "000123",
+      "-1",
+      "123abc",
+      "18446744073709551616",
+    ]) {
+      expect(canonicalPostUrl({ ...x, videoId })).toBeNull()
+    }
+  })
+
   it("reconstructs full posts from platform identity and validates stored canonical links", () => {
     const expected = "https://www.tiktok.com/@alice/video/7539876543210000001"
     expect(canonicalPostUrl(metadata)).toBe(expected)
@@ -48,6 +91,14 @@ describe("history platform links", () => {
       "javascript:alert(1)",
       "https://tiktok.com.evil.test/@alice/video/123",
       "https://www.tiktok.com:8443/@alice/video/123",
+      "https://twitter.com.evil.test/demo/status/123",
+      "https://x.com:8443/demo/status/123",
+      "https://user@x.com/demo/status/123",
+      "https://x.com/demo/status/123/photo/0",
+      "https://x.com/demo/status/123/other",
+      "https://x.com/demo/status/-123",
+      "https://x.com/demo",
+      "https://t.co/abcdef",
     ])
       expect(fullPostUrl(link)).toBeNull()
   })

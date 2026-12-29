@@ -83,6 +83,11 @@ const fakeHistory: HistoryCsvRow[] = [
     Type: "images",
   },
   {
+    Time: "2026-08-09T14:31:00.000Z",
+    Video: "https://x.com/demo/status/1950259395432239396",
+    Type: "images",
+  },
+  {
     Time: "2026-08-08T09:02:44.000Z",
     Video: 'https://example.test/video,with-a-comma-and-"quotes"',
     Type: "video",
@@ -137,6 +142,28 @@ for (const [repeat, original] of [
     cacheHit,
   }
 }
+// X downloads appear in history and rankings, outside the Wrapped sample.
+const xDownloads = (["video", "images"] as const).map((mediaKind, index) => {
+  const videoId = String(1950259395432239395n + BigInt(index))
+  return {
+    platform: "x" as const,
+    videoId,
+    mediaKind,
+    canonicalUrl: `https://x.com/demo/status/${videoId}`,
+    sharedLink: `https://twitter.com/demo/status/${videoId}?s=20`,
+    viewsDisplay: index === 0 ? "25.7K" : null,
+    likesDisplay: index === 0 ? "1.2K" : "0",
+    id: String(9000 - index),
+    downloadedAt: FAKE_NOW_EPOCH - (8 + index) * 14_417 - 60,
+    cacheHit: index === 0,
+    videoDetailsId: String(100 + index),
+    hasSavedMedia: true,
+    otherUniqueChats: "4",
+    isFirstDownloader: index === 0,
+  }
+})
+const historyDownloads: UserDownload[] = [...fakeDownloads, ...xDownloads]
+
 const fakePost = (item: UserDownload) =>
   item.mediaKind === "audio"
     ? `audio:${item.videoId}`
@@ -160,22 +187,21 @@ export function getFakePopularVideos(
         index
   )
   const scale = { "24h": 0.1, "7d": 0.3, "31d": 0.6, all: 1 }[range]
-  const items = Array.from({ length: 25 }, (_, index) => {
-    const source = linked[index]
-    // Every fifth video is an Instagram reel so each platform has a ranking.
+  const items = Array.from({ length: 26 }, (_, index) => {
+    const source = index === 7 ? xDownloads[0] : linked[index]
     const instagram = index % 5 === 4
     const videoId = instagram
       ? `DEMO_TOP_REEL_${String(index + 1).padStart(2, "0")}`
-      : String(
-          7539876543210000000n + BigInt(source?.videoDetailsId ?? 1000 + index)
-        )
+      : (source?.videoId ?? String(7539876543210001000n + BigInt(index)))
     return {
       downloadId: source?.id ?? String(20_000 + index),
       videoId,
-      platform: instagram ? ("instagram" as const) : ("tiktok" as const),
+      platform: instagram
+        ? ("instagram" as const)
+        : (source?.platform ?? ("tiktok" as const)),
       sharedLink: instagram
         ? `https://www.instagram.com/reel/${videoId}/`
-        : (source?.sharedLink ??
+        : (source?.canonicalUrl ??
           `https://www.tiktok.com/@demo/video/${videoId}`),
       hasSavedMedia: source?.hasSavedMedia ?? index % 4 !== 3,
       uniqueChats: String(Math.ceil(Math.max(1, 60 - index * 2) * scale)),
@@ -217,17 +243,14 @@ export function getFakeStatsBreakdown(
   range: StatsRange,
   platform: DownloadPlatform = "all"
 ): StatsBreakdown {
-  const share = { all: 1, tiktok: 0.72, instagram: 0.23 }[platform]
+  const share = { all: 1, tiktok: 0.72, instagram: 0.23, x: 0.04 }[platform]
+  const hasMusic = platform === "all" || platform === "tiktok"
   const count = (base: number) => scaledCount(base * share, scope, range)
   return {
     chats: scaledCount(92_480, scope, range),
     music: {
-      total: scaledCount(platform === "instagram" ? 0 : 468_240, scope, range),
-      uniqueUsers: scaledCount(
-        platform === "instagram" ? 0 : 38_920,
-        scope,
-        range
-      ),
+      total: scaledCount(hasMusic ? 468_240 : 0, scope, range),
+      uniqueUsers: scaledCount(hasMusic ? 38_920 : 0, scope, range),
     },
     downloads: {
       total: count(1_384_760),
@@ -437,22 +460,24 @@ export function getFakeUserDownloads(
     sort: "newest",
   }
 ): PaginatedUserDownloads {
-  const downloads = (fakeUsers[userId] ? fakeDownloads : []).filter((item) => {
-    return (
-      (!filters.savedMediaOnly || item.hasSavedMedia) &&
-      (filters.mediaKind === "all" || filters.mediaKind === item.mediaKind) &&
-      (!filters.platform ||
-        filters.platform === "all" ||
-        filters.platform === item.platform) &&
-      (filters.from === undefined ||
-        (item.downloadedAt !== null && item.downloadedAt >= filters.from)) &&
-      (filters.until === undefined ||
-        (item.downloadedAt !== null && item.downloadedAt < filters.until)) &&
-      (filters.discovery === "all" ||
-        (BigInt(item.otherUniqueChats ?? "0") > 0n &&
-          (filters.discovery !== "first" || item.isFirstDownloader === true)))
-    )
-  })
+  const downloads = (fakeUsers[userId] ? historyDownloads : []).filter(
+    (item) => {
+      return (
+        (!filters.savedMediaOnly || item.hasSavedMedia) &&
+        (filters.mediaKind === "all" || filters.mediaKind === item.mediaKind) &&
+        (!filters.platform ||
+          filters.platform === "all" ||
+          filters.platform === item.platform) &&
+        (filters.from === undefined ||
+          (item.downloadedAt !== null && item.downloadedAt >= filters.from)) &&
+        (filters.until === undefined ||
+          (item.downloadedAt !== null && item.downloadedAt < filters.until)) &&
+        (filters.discovery === "all" ||
+          (BigInt(item.otherUniqueChats ?? "0") > 0n &&
+            (filters.discovery !== "first" || item.isFirstDownloader === true)))
+      )
+    }
+  )
   {
     const direction = filters.sort === "oldest" ? 1 : -1
     downloads.sort(

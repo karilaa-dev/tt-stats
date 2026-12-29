@@ -10,9 +10,7 @@ import {
   DownloadSimpleIcon,
   ImagesIcon,
   InfoIcon,
-  InstagramLogoIcon,
   MusicNotesIcon,
-  TiktokLogoIcon,
   WarningOctagonIcon,
 } from "@phosphor-icons/react"
 
@@ -89,7 +87,6 @@ export function DetailedPage() {
               <T>{"Platform"}</T>
             </FieldLabel>
             <PlatformToggle
-              className="breakdown-platform-toggle"
               value={platform}
               onValueChange={(nextPlatform) =>
                 navigate({
@@ -169,7 +166,9 @@ export function DetailedPage() {
             />
           )
         ) : (
-          <DashboardLoading count={platform === "instagram" ? 4 : undefined} />
+          <DashboardLoading
+            count={platform === "all" || platform === "tiktok" ? undefined : 4}
+          />
         )}
       </T>
     </>
@@ -209,19 +208,22 @@ function PlatformBreakdown({
       downloads: "Instagram downloads",
       empty: "No Instagram downloads in this period",
     },
+    x: {
+      downloads: "X downloads",
+      empty: "No X downloads in this period",
+    },
   }[platform]
 
   if (total === 0n && (!hasMusic || BigInt(stats.music.total) === 0n)) {
+    const Icon = platformOptions.find(
+      (option) => option.value === platform
+    )!.icon
     return (
       <div className="breakdown-platform">
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              {platform === "tiktok" ? (
-                <TiktokLogoIcon aria-hidden="true" />
-              ) : (
-                <InstagramLogoIcon aria-hidden="true" />
-              )}
+              <Icon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>
               <T>{copy.empty}</T>
@@ -260,7 +262,7 @@ function PlatformBreakdown({
       : []),
     {
       key: "images",
-      label: "Image albums",
+      label: platform === "x" ? "Photos and albums" : "Image albums",
       value: stats.downloads.images,
       detail: `${count(stats.downloads.uniqueImageUsers)} unique chats`,
       icon: ImagesIcon,
@@ -335,7 +337,7 @@ function PlatformBreakdown({
           <span>
             <T>
               {
-                "Downloads include videos and image albums. Older downloads without platform information appear only under All platforms."
+                "Downloads include videos, photos and albums. Older downloads without platform information appear only under All platforms."
               }
             </T>
           </span>

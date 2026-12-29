@@ -1,6 +1,6 @@
 export const CHAT_SCOPES = ["users", "groups", "all"] as const
 export const STATS_RANGES = ["24h", "7d", "31d", "all"] as const
-export const DOWNLOAD_PLATFORMS = ["all", "tiktok", "instagram"] as const
+export const DOWNLOAD_PLATFORMS = ["all", "tiktok", "instagram", "x"] as const
 export const SERIES_METRICS = ["users", "videos", "music"] as const
 export const STATS_DATASETS = ["rolling_24h", "daily"] as const
 
@@ -24,8 +24,9 @@ export interface WrappedSnapshot {
   generatedAt: number
   data: Wrapped
 }
+type WrappedPlatform = "tiktok" | "instagram"
 export interface WrappedVideo {
-  platform: Exclude<DownloadPlatform, "all">
+  platform: WrappedPlatform
   videoId: string
   downloadId: string
   url: string | null
@@ -53,7 +54,7 @@ export interface Wrapped {
   /** Overall, later downloaders and first discoveries, one entry per video. */
   videoHighlights: WrappedVideo[]
   creator: {
-    platform: Exclude<DownloadPlatform, "all">
+    platform: WrappedPlatform
     username: string
     count: number
   } | null

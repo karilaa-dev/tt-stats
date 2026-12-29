@@ -3,6 +3,7 @@ import {
   InstagramLogoIcon,
   StackIcon,
   TiktokLogoIcon,
+  XLogoIcon,
 } from "@phosphor-icons/react"
 import { ToggleGroup, ToggleGroupItem } from "@/components/controls"
 import type { DownloadPlatform } from "@/lib/stats/types"
@@ -14,13 +15,14 @@ export const platformOptions = [
   { value: "all", label: "All platforms", icon: StackIcon },
   { value: "tiktok", label: "TikTok", icon: TiktokLogoIcon },
   { value: "instagram", label: "Instagram", icon: InstagramLogoIcon },
+  { value: "x", label: "X", icon: XLogoIcon },
 ] as const satisfies ReadonlyArray<{
   value: DownloadPlatform
   label: string
   icon: unknown
 }>
 
-/** All platforms, TikTok, or Instagram as one segmented control. */
+/** The same platform choices appear in history, rankings and the breakdown. */
 export function PlatformToggle({
   value,
   onValueChange,

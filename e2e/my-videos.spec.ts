@@ -83,10 +83,10 @@ test("personal statistics, filters, mobile access, and logout", async ({
     await expect(savedOnly).toBeChecked()
     await expect(page).toHaveURL(/savedMediaOnly=true/)
     // Saved sounds count as previews for audio downloads.
-    await expect(history.getByRole("listitem")).toHaveCount(19)
+    await expect(history.getByRole("listitem")).toHaveCount(20)
     await expect(
       history.getByRole("button", { name: "View media" })
-    ).toHaveCount(17)
+    ).toHaveCount(18)
     await expect(
       history.getByRole("button", { name: "Play audio" })
     ).toHaveCount(2)
@@ -95,7 +95,7 @@ test("personal statistics, filters, mobile access, and logout", async ({
       .toMatchObject({ savedMediaOnly: true, page: 1 })
     await page.reload()
     await expect(savedOnly).toBeChecked()
-    await expect(history.getByRole("listitem")).toHaveCount(19)
+    await expect(history.getByRole("listitem")).toHaveCount(20)
     await page.goBack()
     await expect(savedOnly).not.toBeChecked()
     await expect(history.getByRole("listitem")).toHaveCount(20)
@@ -198,11 +198,11 @@ test("personal statistics, filters, mobile access, and logout", async ({
       .getByRole("button", { name: "Albums", exact: true })
       .click()
     await expect(page).toHaveURL(/mediaKind=images/)
-    await expect(history.getByRole("listitem")).toHaveCount(5)
+    await expect(history.getByRole("listitem")).toHaveCount(6)
     await page.goBack()
     await expect(history.getByRole("listitem")).toHaveCount(20)
     await page.getByRole("button", { name: "Go to next page" }).click()
-    await expect(history.getByRole("listitem")).toHaveCount(7)
+    await expect(history.getByRole("listitem")).toHaveCount(9)
     await page.getByLabel("From date", { exact: true }).fill("2026-08-09")
     await page.getByLabel("Through date", { exact: true }).fill("2026-08-09")
     await page.getByRole("button", { name: "Apply dates", exact: true }).click()
@@ -257,18 +257,18 @@ test("personal statistics, filters, mobile access, and logout", async ({
       page.getByRole("combobox", { name: "Sort", exact: true })
     ).toHaveValue("newest")
     await expect(
-      page.getByText("Showing 1–20 of 23", { exact: true })
+      page.getByText("Showing 1–20 of 25", { exact: true })
     ).toBeVisible()
     await expect(history.getByRole("listitem").first()).toContainText(
       "1 other person downloaded this"
     )
     await page.getByRole("button", { name: "Go to next page" }).click()
-    await expect(history.getByRole("listitem")).toHaveCount(3)
+    await expect(history.getByRole("listitem")).toHaveCount(5)
     await page
       .getByRole("combobox", { name: "Show", exact: true })
       .selectOption("first")
     await expect(page).not.toHaveURL(/page=/)
-    await expect(history.getByRole("listitem")).toHaveCount(6)
+    await expect(history.getByRole("listitem")).toHaveCount(7)
     for (const row of await history.getByRole("listitem").all()) {
       await expect(row).toContainText("You were first")
       await expect(row).toContainText(/other (people|person) downloaded this/)

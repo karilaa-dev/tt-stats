@@ -1538,11 +1538,19 @@ a:focus-visible {
     width: 100%;
   }
 }
-@media (max-width: 399px) {
-  /* Three labelled segments fit on narrow phones once the logos drop out. */
-  .ranking-filters .platform-toggle .control-toggle svg,
-  .history-filters .platform-toggle .control-toggle svg {
+@media (max-width: 639px) {
+  /* Leave room for the longer translated labels and a usable X button. */
+  .platform-toggle .control-toggle {
+    flex: 1 1 auto;
+    min-width: 2.25rem;
+  }
+}
+@media (max-width: 479px) {
+  .platform-toggle .control-toggle svg {
     display: none;
+  }
+  .platform-toggle .control-toggle {
+    padding-inline: 0.25rem;
   }
 }
 

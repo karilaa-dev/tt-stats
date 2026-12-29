@@ -204,6 +204,7 @@ export const messages = {
   "All platforms": { ru: "Все платформы", uk: "Усі платформи" },
   TikTok: { ru: "TikTok", uk: "TikTok" },
   Instagram: { ru: "Instagram", uk: "Instagram" },
+  X: { ru: "X", uk: "X" },
   "TikTok downloads": {
     ru: "Скачивания из TikTok",
     uk: "Завантаження з TikTok",
@@ -212,6 +213,10 @@ export const messages = {
     ru: "Скачивания из Instagram",
     uk: "Завантаження з Instagram",
   },
+  "X downloads": {
+    ru: "Скачивания из X",
+    uk: "Завантаження з X",
+  },
   "No TikTok downloads in this period": {
     ru: "Нет скачиваний из TikTok за этот период",
     uk: "Немає завантажень з TikTok за цей період",
@@ -219,6 +224,10 @@ export const messages = {
   "No Instagram downloads in this period": {
     ru: "Нет скачиваний из Instagram за этот период",
     uk: "Немає завантажень з Instagram за цей період",
+  },
+  "No X downloads in this period": {
+    ru: "Нет скачиваний из X за этот период",
+    uk: "Немає завантажень з X за цей період",
   },
   "Explore downloads by platform, audience, and reporting period.": {
     ru: "Просматривайте скачивания по платформам, аудитории и отчётным периодам.",
@@ -237,10 +246,11 @@ export const messages = {
       ru: "Выберите более длительный период или другую аудиторию. Скачивания без сведений о платформе показаны только в разделе «Все платформы».",
       uk: "Виберіть довший період або іншу аудиторію. Завантаження без відомостей про платформу показано лише в розділі «Усі платформи».",
     },
-  "Downloads include videos and image albums. Older downloads without platform information appear only under All platforms.":
+  "Photos and albums": { ru: "Фото и альбомы", uk: "Фото й альбоми" },
+  "Downloads include videos, photos and albums. Older downloads without platform information appear only under All platforms.":
     {
-      ru: "Скачивания включают видео и альбомы изображений. Старые скачивания без сведений о платформе показаны только в разделе «Все платформы».",
-      uk: "Завантаження включають відео та альбоми зображень. Старі завантаження без відомостей про платформу показано лише в розділі «Усі платформи».",
+      ru: "Скачивания включают видео, фото и альбомы. Старые скачивания без сведений о платформе показаны только в разделе «Все платформы».",
+      uk: "Завантаження включають відео, фото й альбоми. Старі завантаження без відомостей про платформу показано лише в розділі «Усі платформи».",
     },
   "Registered chats are shared across platforms and appear only under All platforms.":
     {
@@ -1038,6 +1048,10 @@ export const messages = {
       ru: "Если рейтинг не установлен, откройте Управление, обновите определения базы и дождитесь обновления выбранного периода.",
       uk: "Якщо рейтинг не встановлено, відкрийте Керування, оновіть визначення бази й дочекайтеся оновлення вибраного періоду.",
     },
+  "Photo or album": {
+    ru: "Фото или альбом",
+    uk: "Фото чи альбом",
+  },
   "Image album": {
     ru: "Альбом изображений",
     uk: "Альбом зображень",
@@ -3014,6 +3028,10 @@ export const messages = {
     ru: "Топ-1000 видео из Instagram",
     uk: "Топ-1000 відео з Instagram",
   },
+  "Top 1,000 X videos": {
+    ru: "Топ-1000 видео из X",
+    uk: "Топ-1000 відео з X",
+  },
   "Downloaded TikTok videos will appear here.": {
     ru: "Здесь появятся скачанные видео из TikTok.",
     uk: "Тут з'являться завантажені відео з TikTok.",
@@ -3021,6 +3039,10 @@ export const messages = {
   "Downloaded Instagram videos will appear here.": {
     ru: "Здесь появятся скачанные видео из Instagram.",
     uk: "Тут з'являться завантажені відео з Instagram.",
+  },
+  "Downloaded X videos will appear here.": {
+    ru: "Здесь появятся скачанные видео из X.",
+    uk: "Тут з'являться завантажені відео з X.",
   },
   "Older downloads without platform information appear only under All platforms.":
     {

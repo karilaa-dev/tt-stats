@@ -263,11 +263,9 @@ export function VideosPage() {
                     <T>
                       {page > 1
                         ? "There are no more videos on this page. Return to the previous page."
-                        : platform === "instagram"
-                          ? "Downloaded Instagram videos will appear here."
-                          : platform === "tiktok"
-                            ? "Downloaded TikTok videos will appear here."
-                            : "Downloaded videos will appear here."}
+                        : platform === "all"
+                          ? "Downloaded videos will appear here."
+                          : `Downloaded ${platformLabel} videos will appear here.`}
                     </T>
                   </EmptyDescription>
                 </EmptyHeader>

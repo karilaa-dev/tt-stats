@@ -35,7 +35,8 @@ export function parseDownloadPlatform(value: unknown): DownloadPlatform {
 export function parseVideoPlatform(
   value: unknown
 ): Exclude<DownloadPlatform, "all"> | null {
-  return value === "tiktok" || value === "instagram" ? value : null
+  const platform = parseDownloadPlatform(value)
+  return platform === "all" ? null : platform
 }
 
 export function parseSeriesMetric(value: unknown): SeriesMetric {

@@ -1,17 +1,43 @@
 import { safeExternalUrl } from "@/lib/security/links"
 
+const xHosts = new Set([
+  "x.com",
+  "www.x.com",
+  "mobile.x.com",
+  "twitter.com",
+  "www.twitter.com",
+  "mobile.twitter.com",
+  "m.twitter.com",
+])
+
+function xPostUrl(id: string, creator?: string | null): string | null {
+  if (!/^[1-9]\d{0,19}$/u.test(id) || BigInt(id) > 18446744073709551615n)
+    return null
+  const name = creator?.trim().replace(/^@/u, "") ?? ""
+  const handle = /^\w{1,15}$/u.test(name) ? name : "i"
+  return `https://x.com/${handle}/status/${id}`
+}
+
 /** Recognize full post URLs, not short/share redirects on the same host. */
 export function fullPostUrl(value?: string | null): string | null {
   const safe = safeExternalUrl(value)
   if (!safe) return null
   const url = new URL(safe)
+  if (url.port) return null
+  if (xHosts.has(url.hostname)) {
+    const match =
+      /^\/(\w{1,15}|i\/web)\/status(?:es)?\/(\d+)(?:\/(?:photo|video)\/[1-9]\d?)?\/?$/u.exec(
+        url.pathname
+      )
+    return match ? xPostUrl(match[2], match[1]) : null
+  }
   const host = url.hostname.replace(/^www\./u, "").toLowerCase()
   const post =
     host === "tiktok.com"
       ? /^\/@[^/]*\/(?:video|photo)\/\d+\/?$/u.test(url.pathname)
       : host === "instagram.com" &&
         /^\/(?:p|reel|tv)\/[\w-]+\/?$/u.test(url.pathname)
-  if (!post || url.port) return null
+  if (!post) return null
   url.protocol = "https:"
   url.search = ""
   url.hash = ""
@@ -42,6 +68,7 @@ export function canonicalPostUrl(input: {
     const handle = /^[\w.]*$/u.test(creator) ? creator : ""
     return `https://www.tiktok.com/@${handle}/${input.mediaKind === "images" ? "photo" : "video"}/${id}`
   }
+  if (input.platform === "x") return xPostUrl(id, input.creator)
   // Instagram's platform ID is a shortcode. Do not manufacture a URL from a
   // numeric media database ID, which is not an Instagram shortcode.
   if (
