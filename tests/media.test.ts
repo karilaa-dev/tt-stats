@@ -42,6 +42,33 @@ describe("saved media", () => {
     expect(JSON.stringify(result)).not.toContain(token)
   })
 
+  it("previews a saved X animation as an MP4 without a sound track", async () => {
+    vi.stubEnv("BOT_TOKEN", token)
+    const file = {
+      position: 0,
+      media_type: "animation",
+      file_id: "gif",
+    } as const
+    const stored = { telegram_bot_id: "123", telegram_files: [file] }
+    expect(describeMedia("42", stored).items).toEqual([
+      { position: 0, mediaType: "video", url: "/api/media/42/0" },
+    ])
+    expect(describeMedia("audio:42", stored).items).toEqual([])
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({ ok: true, result: { file_path: "animations/gif.mp4" } })
+      )
+      .mockResolvedValueOnce(new Response("mp4"))
+    const response = await streamTelegramFile(
+      file,
+      new Request("http://localhost/api/media/42/0"),
+      token,
+      fetcher
+    )
+    expect(response.headers.get("Content-Type")).toBe("video/mp4")
+  })
+
   it("describes an audio download as the sound of the post's saved video", () => {
     vi.stubEnv("BOT_TOKEN", token)
     expect(describeMedia("audio:42", media)).toEqual({

@@ -23,7 +23,11 @@ async function read<T extends QueryResultRow>(
 export interface StoredMedia {
   telegram_bot_id: string | null
   telegram_files:
-    | { position: number; media_type: "photo" | "video"; file_id: string }[]
+    | {
+        position: number
+        media_type: "photo" | "video" | "animation"
+        file_id: string
+      }[]
     | null
 }
 
