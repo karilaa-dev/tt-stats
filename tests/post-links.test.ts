@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { canonicalPostUrl, fullPostUrl } from "@/lib/media/post-links"
+import {
+  canonicalPostUrl,
+  fullPostUrl,
+  isSharingUrl,
+} from "@/lib/media/post-links"
 const metadata = {
   platform: "tiktok",
   videoId: "7539876543210000001",
@@ -8,6 +12,35 @@ const metadata = {
   mediaKind: "video",
 }
 describe("history platform links", () => {
+  it("keeps full Pin IDs, separates short shares and rejects lookalike sites", () => {
+    const videoId = "1098245059138853643"
+    const link = `https://www.pinterest.com/pin/${videoId}/`
+    expect(
+      fullPostUrl(`https://www.pinterest.co.uk/pin/name--${videoId}/sent/?a=b`)
+    ).toBe(link)
+    expect(fullPostUrl(`https://jp.pinterest.com/pin/${videoId}/`)).toBe(link)
+    expect(
+      canonicalPostUrl({
+        ...metadata,
+        platform: "pinterest",
+        videoId,
+        canonicalLink: "https://pinterest.com/pin/123",
+      })
+    ).toBe(link)
+    expect(isSharingUrl("https://pin.it/3vYQ7zmM5")).toBe(true)
+    expect(isSharingUrl(link)).toBe(false)
+    for (const invalid of [
+      "https://pin.it/abc/123",
+      "https://pin.it.invalid/abc",
+      "https://pinterest.com.evil.test/pin/1/",
+      "https://www.pinterest.com/pin/0/",
+      "https://user@pinterest.com/pin/123/",
+    ]) {
+      expect(fullPostUrl(invalid)).toBeNull()
+      expect(isSharingUrl(invalid)).toBe(false)
+    }
+    expect(fullPostUrl("https://pin.it/3vYQ7zmM5")).toBeNull()
+  })
   it("canonicalizes X and Twitter status links without rounding the post ID", () => {
     const id = "1987654321098765432"
     const expected = `https://x.com/demo_1/status/${id}`

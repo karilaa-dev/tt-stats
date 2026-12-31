@@ -198,11 +198,11 @@ test("personal statistics, filters, mobile access, and logout", async ({
       .getByRole("button", { name: "Albums", exact: true })
       .click()
     await expect(page).toHaveURL(/mediaKind=images/)
-    await expect(history.getByRole("listitem")).toHaveCount(6)
+    await expect(history.getByRole("listitem")).toHaveCount(7)
     await page.goBack()
     await expect(history.getByRole("listitem")).toHaveCount(20)
     await page.getByRole("button", { name: "Go to next page" }).click()
-    await expect(history.getByRole("listitem")).toHaveCount(9)
+    await expect(history.getByRole("listitem")).toHaveCount(11)
     await page.getByLabel("From date", { exact: true }).fill("2026-08-09")
     await page.getByLabel("Through date", { exact: true }).fill("2026-08-09")
     await page.getByRole("button", { name: "Apply dates", exact: true }).click()
@@ -257,18 +257,18 @@ test("personal statistics, filters, mobile access, and logout", async ({
       page.getByRole("combobox", { name: "Sort", exact: true })
     ).toHaveValue("newest")
     await expect(
-      page.getByText("Showing 1–20 of 25", { exact: true })
+      page.getByText("Showing 1–20 of 27", { exact: true })
     ).toBeVisible()
     await expect(history.getByRole("listitem").first()).toContainText(
       "1 other person downloaded this"
     )
     await page.getByRole("button", { name: "Go to next page" }).click()
-    await expect(history.getByRole("listitem")).toHaveCount(5)
+    await expect(history.getByRole("listitem")).toHaveCount(7)
     await page
       .getByRole("combobox", { name: "Show", exact: true })
       .selectOption("first")
     await expect(page).not.toHaveURL(/page=/)
-    await expect(history.getByRole("listitem")).toHaveCount(7)
+    await expect(history.getByRole("listitem")).toHaveCount(8)
     for (const row of await history.getByRole("listitem").all()) {
       await expect(row).toContainText("You were first")
       await expect(row).toContainText(/other (people|person) downloaded this/)

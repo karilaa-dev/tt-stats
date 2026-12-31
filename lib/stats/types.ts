@@ -1,6 +1,12 @@
 export const CHAT_SCOPES = ["users", "groups", "all"] as const
 export const STATS_RANGES = ["24h", "7d", "31d", "all"] as const
-export const DOWNLOAD_PLATFORMS = ["all", "tiktok", "instagram", "x"] as const
+export const DOWNLOAD_PLATFORMS = [
+  "all",
+  "tiktok",
+  "instagram",
+  "x",
+  "pinterest",
+] as const
 export const SERIES_METRICS = ["users", "videos", "music"] as const
 export const STATS_DATASETS = ["rolling_24h", "daily"] as const
 

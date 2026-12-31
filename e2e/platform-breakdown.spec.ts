@@ -101,6 +101,12 @@ test("platform selection is server rendered and localized without overflow", asy
     page.getByText("Завантаження з X", { exact: true })
   ).toBeVisible()
   await expect(page.getByText("Фото й альбоми", { exact: true })).toBeVisible()
+  await toggles.getByRole("button", { name: "Pinterest", exact: true }).click()
+  await expect(page).toHaveURL(/platform=pinterest/)
+  await expect(
+    page.getByText("Завантаження з Pinterest", { exact: true })
+  ).toBeVisible()
+  await expect(page.getByText("Фото й альбоми", { exact: true })).toBeVisible()
   expect(
     await toggles
       .getByRole("button")

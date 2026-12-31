@@ -22,7 +22,13 @@ describe("statistics validation", () => {
     expect(parseChatScope("unknown")).toBe("all")
     expect(parseStatsRange("31d")).toBe("31d")
     expect(parseStatsRange("yesterday")).toBe("24h")
-    for (const platform of ["all", "tiktok", "instagram", "x"] as const) {
+    for (const platform of [
+      "all",
+      "tiktok",
+      "instagram",
+      "x",
+      "pinterest",
+    ] as const) {
       expect(parseDownloadPlatform(platform)).toBe(platform)
       expect(parseVideoPlatform(platform)).toBe(
         platform === "all" ? null : platform

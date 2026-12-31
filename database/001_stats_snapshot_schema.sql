@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS tt_stats_cache.platform_breakdown (
 -- Replace the original two-platform checks on installed snapshots as well.
 ALTER TABLE tt_stats_cache.platform_breakdown
   DROP CONSTRAINT IF EXISTS platform_breakdown_platform_check,
-  ADD CONSTRAINT platform_breakdown_platform_check CHECK (platform IN ('tiktok', 'instagram', 'x'));
+  ADD CONSTRAINT platform_breakdown_platform_check CHECK (platform IN ('tiktok', 'instagram', 'x', 'pinterest'));
 
 CREATE TABLE IF NOT EXISTS tt_stats_cache.time_series (
   metric TEXT NOT NULL CHECK (metric IN ('users', 'videos', 'music')),
@@ -83,7 +83,7 @@ ALTER TABLE tt_stats_cache.popular_videos
   ADD COLUMN IF NOT EXISTS platform TEXT NOT NULL DEFAULT 'all';
 ALTER TABLE tt_stats_cache.popular_videos
   DROP CONSTRAINT IF EXISTS popular_videos_platform_check,
-  ADD CONSTRAINT popular_videos_platform_check CHECK (platform IN ('all', 'tiktok', 'instagram', 'x'));
+  ADD CONSTRAINT popular_videos_platform_check CHECK (platform IN ('all', 'tiktok', 'instagram', 'x', 'pinterest'));
 ALTER TABLE tt_stats_cache.popular_videos DROP CONSTRAINT IF EXISTS popular_videos_pkey;
 ALTER TABLE tt_stats_cache.popular_videos ADD PRIMARY KEY (range, platform, position);
 ALTER TABLE tt_stats_cache.popular_videos_metadata
@@ -163,6 +163,9 @@ BEGIN
     UNION ALL
     (SELECT 'x', candidates.* FROM candidates WHERE video_platform = 'x'
      ORDER BY unique_chats DESC, download_id LIMIT 1000)
+    UNION ALL
+    (SELECT 'pinterest', candidates.* FROM candidates WHERE video_platform = 'pinterest'
+     ORDER BY unique_chats DESC, download_id LIMIT 1000)
   ), winners AS (
     SELECT row_number() OVER (
       PARTITION BY platform ORDER BY unique_chats DESC, download_id
@@ -177,7 +180,7 @@ BEGIN
   $query$, v_period_filter) USING p_range, v_start, v_end, p_now;
 
   INSERT INTO tt_stats_cache.popular_videos_metadata (range, singleton, refreshed_at, ranking_version)
-  VALUES (p_range, TRUE, p_now, 6)
+  VALUES (p_range, TRUE, p_now, 7)
   ON CONFLICT (range) DO UPDATE SET refreshed_at = excluded.refreshed_at, ranking_version = excluded.ranking_version;
 END;
 $$;
@@ -330,7 +333,7 @@ BEGIN
   )
   SELECT scope, '24h', 0, 0, 0, 0, 0, 0, 0, 0, platform
   FROM (VALUES ('users'), ('groups'), ('all')) AS scopes(scope)
-  CROSS JOIN (VALUES ('all'), ('tiktok'), ('instagram'), ('x')) AS platforms(platform);
+  CROSS JOIN (VALUES ('all'), ('tiktok'), ('instagram'), ('x'), ('pinterest')) AS platforms(platform);
 
   WITH counts AS (
     SELECT
@@ -506,7 +509,7 @@ BEGIN
   SELECT scope, ranges.range, 0, 0, 0, 0, 0, 0, 0, 0, platform
   FROM (VALUES ('users'), ('groups'), ('all')) AS scopes(scope)
   CROSS JOIN tt_stats_ranges ranges
-  CROSS JOIN (VALUES ('all'), ('tiktok'), ('instagram'), ('x')) AS platforms(platform);
+  CROSS JOIN (VALUES ('all'), ('tiktok'), ('instagram'), ('x'), ('pinterest')) AS platforms(platform);
 
   WITH counts AS (
     SELECT
@@ -1045,6 +1048,6 @@ REVOKE ALL ON PROCEDURE tt_stats_cache.refresh_daily(TIMESTAMPTZ) FROM PUBLIC;
 REVOKE ALL ON PROCEDURE tt_stats_cache.run_manual_refresh(BIGINT, TEXT, TEXT) FROM PUBLIC;
 
 COMMENT ON PROCEDURE tt_stats_cache.refresh_rolling_24h(TIMESTAMPTZ)
-  IS 'tt-stats-schema-version:12';
+  IS 'tt-stats-schema-version:13';
 
 COMMIT;

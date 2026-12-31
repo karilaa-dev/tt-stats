@@ -1,6 +1,7 @@
 import { T, useTranslation } from "@/lib/i18n/provider"
 import {
   InstagramLogoIcon,
+  PinterestLogoIcon,
   StackIcon,
   TiktokLogoIcon,
   XLogoIcon,
@@ -16,6 +17,7 @@ export const platformOptions = [
   { value: "tiktok", label: "TikTok", icon: TiktokLogoIcon },
   { value: "instagram", label: "Instagram", icon: InstagramLogoIcon },
   { value: "x", label: "X", icon: XLogoIcon },
+  { value: "pinterest", label: "Pinterest", icon: PinterestLogoIcon },
 ] as const satisfies ReadonlyArray<{
   value: DownloadPlatform
   label: string
@@ -33,6 +35,7 @@ export function PlatformToggle({
   onValueChange: (platform: DownloadPlatform) => void
   className?: string
 } & ({ "aria-label": string } | { "aria-labelledby": string })) {
+  const { t } = useTranslation()
   return (
     <ToggleGroup
       {...labelling}
@@ -45,9 +48,15 @@ export function PlatformToggle({
       {platformOptions.map((option) => {
         const Icon = option.icon
         return (
-          <ToggleGroupItem key={option.value} value={option.value}>
+          <ToggleGroupItem
+            key={option.value}
+            value={option.value}
+            title={t(option.label)}
+          >
             <Icon aria-hidden="true" />
-            <T>{option.label}</T>
+            <span className="max-sm:sr-only">
+              <T>{option.label}</T>
+            </span>
           </ToggleGroupItem>
         )
       })}

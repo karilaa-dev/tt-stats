@@ -208,6 +208,10 @@ function PlatformBreakdown({
       downloads: "Instagram downloads",
       empty: "No Instagram downloads in this period",
     },
+    pinterest: {
+      downloads: "Pinterest downloads",
+      empty: "No Pinterest downloads in this period",
+    },
     x: {
       downloads: "X downloads",
       empty: "No X downloads in this period",
@@ -262,7 +266,10 @@ function PlatformBreakdown({
       : []),
     {
       key: "images",
-      label: platform === "x" ? "Photos and albums" : "Image albums",
+      label:
+        platform === "x" || platform === "pinterest"
+          ? "Photos and albums"
+          : "Image albums",
       value: stats.downloads.images,
       detail: `${count(stats.downloads.uniqueImageUsers)} unique chats`,
       icon: ImagesIcon,
