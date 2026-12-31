@@ -205,6 +205,7 @@ export const messages = {
   TikTok: { ru: "TikTok", uk: "TikTok" },
   Instagram: { ru: "Instagram", uk: "Instagram" },
   X: { ru: "X", uk: "X" },
+  Pinterest: { ru: "Pinterest", uk: "Pinterest" },
   "TikTok downloads": {
     ru: "Скачивания из TikTok",
     uk: "Завантаження з TikTok",
@@ -217,6 +218,10 @@ export const messages = {
     ru: "Скачивания из X",
     uk: "Завантаження з X",
   },
+  "Pinterest downloads": {
+    ru: "Скачивания из Pinterest",
+    uk: "Завантаження з Pinterest",
+  },
   "No TikTok downloads in this period": {
     ru: "Нет скачиваний из TikTok за этот период",
     uk: "Немає завантажень з TikTok за цей період",
@@ -228,6 +233,10 @@ export const messages = {
   "No X downloads in this period": {
     ru: "Нет скачиваний из X за этот период",
     uk: "Немає завантажень з X за цей період",
+  },
+  "No Pinterest downloads in this period": {
+    ru: "Нет скачиваний из Pinterest за этот период",
+    uk: "Немає завантажень з Pinterest за цей період",
   },
   "Explore downloads by platform, audience, and reporting period.": {
     ru: "Просматривайте скачивания по платформам, аудитории и отчётным периодам.",
@@ -3032,6 +3041,10 @@ export const messages = {
     ru: "Топ-1000 видео из X",
     uk: "Топ-1000 відео з X",
   },
+  "Top 1,000 Pinterest videos": {
+    ru: "Топ-1000 видео из Pinterest",
+    uk: "Топ-1000 відео з Pinterest",
+  },
   "Downloaded TikTok videos will appear here.": {
     ru: "Здесь появятся скачанные видео из TikTok.",
     uk: "Тут з'являться завантажені відео з TikTok.",
@@ -3043,6 +3056,10 @@ export const messages = {
   "Downloaded X videos will appear here.": {
     ru: "Здесь появятся скачанные видео из X.",
     uk: "Тут з'являться завантажені відео з X.",
+  },
+  "Downloaded Pinterest videos will appear here.": {
+    ru: "Здесь появятся скачанные видео из Pinterest.",
+    uk: "Тут з'являться завантажені відео з Pinterest.",
   },
   "Older downloads without platform information appear only under All platforms.":
     {

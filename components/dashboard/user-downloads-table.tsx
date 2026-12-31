@@ -144,7 +144,8 @@ export function UserDownloadsTable({
                           {download.mediaKind === "audio"
                             ? "Audio"
                             : download.mediaKind === "images"
-                              ? download.platform === "x"
+                              ? download.platform === "x" ||
+                                download.platform === "pinterest"
                                 ? "Photo or album"
                                 : "Image album"
                               : "Video"}

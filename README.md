@@ -344,8 +344,8 @@ capacity so a saturated statistics pool cannot block logout or cancellation.
 **@ttgrab Wrapped 2026** appears on My profile after Telegram login from
 December 1, 2026 through January 31, 2027 (UTC). Opening it generates a recap
 of personal video, image and audio downloads since January 1, 2026. Wrapped
-excludes X posts from every calculation, including activity days, streaks,
-creator counts, inline sends and highlights. An account with only X downloads
+excludes X posts and Pinterest Pins from every calculation, including activity days, streaks,
+creator counts, inline sends and highlights. An account with only X and Pinterest downloads
 has no recap. **Images**
 counts downloaded image posts, with each multi-image post counted once. December
 shows the year to date. January covers the completed year, with a separate
@@ -472,15 +472,15 @@ inline styles remain permitted for the component and chart libraries.
 
 ## Deploying platform rankings and breakdowns
 
-**All platforms**, **TikTok**, **Instagram** and **X** each have their own top
+**All platforms**, **TikTok**, **Instagram**, **X** and **Pinterest** each have their own top
 1,000 videos for every period. Breakdown uses the same platform filter together
 with audience and period. The URL preserves the selected filters.
 
-Deploy the X-capable bot so its database accepts `video_details.platform = 'x'`.
-For stats, install snapshot definitions **12** using **Operations → Update
+The Pinterest bot update adds `pinterest` to the allowed `video_details.platform` values.
+For stats, install snapshot definitions **13** using **Operations → Update
 database definitions**. This widens the platform checks on existing snapshot
 tables and queues both rolling and daily rebuilds. Wait for all four periods
-to reach `ranking_version = 6` before using Top videos. The dashboard shows
+to reach `ranking_version = 7` before using Top videos. The dashboard shows
 the unavailable state while the new snapshots are pending.
 
 Manual installations use the SQL procedure above. Apply missing indexes from
@@ -556,7 +556,7 @@ public, other previews require ownership or admin access, and arbitrary user
 lookups require admin access. Ranking counts distinct chats, counting each group
 as one chat and excluding placeholder ID zero. Only video downloads count: audio
 (`music`) and image albums are excluded. A **Platform** filter selects All
-platforms, TikTok, Instagram or X. The URL preserves this choice and each row
+platforms, TikTok, Instagram, X or Pinterest. The URL preserves this choice and each row
 shows the video's platform logo.
 Only events with a stable `video_details_id` and a non-empty platform video ID
 participate. Legacy links are excluded before selecting the top 1,000. The table
@@ -768,9 +768,11 @@ newest or oldest of those downloads to match the chosen order. Legacy links
 without an ID are never merged. Both support Newest/Oldest ordering; Popular
 first ranks by other downloaders, then applies the chosen chronological order
 and event-ID tie-breaker. A **Platform** filter (All platforms, TikTok,
-Instagram or X) applies to both categories and is saved in the URL. X post IDs
-stay as decimal strings. History links use `https://x.com/<handle>/status/<id>`
-and show available likes and views. The Albums filter includes single photos and
+Instagram, X or Pinterest) applies to both categories and is saved in the URL.
+X post IDs and Pinterest Pin IDs stay as decimal strings. History links use
+`https://x.com/<handle>/status/<id>` and `https://www.pinterest.com/pin/<id>/`.
+A Pin can also show its original `pin.it` share link. Both platforms show
+available likes and views. The Albums filter includes single photos and
 mixed photo/video posts. CSV exports retain the original shared link. Audio is
 TikTok only. Downloads without video details appear only under All platforms.
 Unknown timestamps sort last. Legacy `sort=popular` URLs select Popular + Newest. Filters reset pagination.

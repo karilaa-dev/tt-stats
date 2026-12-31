@@ -8,7 +8,7 @@ import { DOWNLOAD_PLATFORMS } from "@/lib/stats/types"
 import { getFakeStatsBreakdown } from "@/lib/dev/fake-data"
 
 describe("platform breakdown navigation", () => {
-  it.each(["instagram", "x"])(
+  it.each(["instagram", "x", "pinterest"])(
     "restores %s together with the audience and reporting period",
     (platform) => {
       const search = parseDashboardSearch(
@@ -42,11 +42,11 @@ describe("platform breakdown navigation", () => {
     const keys = DOWNLOAD_PLATFORMS.map((platform) =>
       JSON.stringify(queryKeys.breakdown("all", "24h", platform))
     )
-    expect(new Set(keys).size).toBe(4)
+    expect(new Set(keys).size).toBe(5)
     const rankings = DOWNLOAD_PLATFORMS.map((platform) =>
       JSON.stringify(queryKeys.popularVideos("31d", 1, platform))
     )
-    expect(new Set(rankings).size).toBe(4)
+    expect(new Set(rankings).size).toBe(5)
     expect(queryKeys.breakdown("all", "24h")).toEqual(
       queryKeys.breakdown("all", "24h", "all")
     )
@@ -66,6 +66,9 @@ describe("platform breakdown navigation", () => {
     expect(instagram.music).toEqual({ total: "0", uniqueUsers: "0" })
     expect(BigInt(x.downloads.total)).toBeGreaterThan(0n)
     expect(BigInt(x.downloads.total)).toBeLessThan(BigInt(all.downloads.total))
+    const pin = getFakeStatsBreakdown("all", "24h", "pinterest")
+    expect(BigInt(pin.downloads.total)).toBeGreaterThan(0n)
+    expect(pin.music).toEqual({ total: "0", uniqueUsers: "0" })
     expect(x.music).toEqual({ total: "0", uniqueUsers: "0" })
     expect(tiktok.music).toEqual(all.music)
   })

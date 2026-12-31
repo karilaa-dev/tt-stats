@@ -6,7 +6,7 @@ import { getDownloadersRaw } from "@/lib/media/queries"
 import type { HistoryFilters, UserActivityRange, WrappedSeason } from "./types"
 export const getCachedUserWrapped = (userId: string, season: WrappedSeason) =>
   cachedQuery(
-    "account-wrapped:v7",
+    "account-wrapped:v8",
     { userId, ...season, visibility: "account" },
     async () => {
       const generatedAt = Date.now()
@@ -42,8 +42,8 @@ export const getCachedUserDownloads = (
   filters: HistoryFilters
 ) =>
   cachedQuery(
-    // v5 adds X attribution and canonical links.
-    "account-history:v5",
+    // v6 recognizes Pinterest and links to the resolved Pin.
+    "account-history:v6",
     {
       userId,
       page,

@@ -1539,17 +1539,10 @@ a:focus-visible {
   }
 }
 @media (max-width: 639px) {
-  /* Leave room for the longer translated labels and a usable X button. */
+  /* Keep five evenly sized targets and the accessible platform names. */
   .platform-toggle .control-toggle {
-    flex: 1 1 auto;
+    flex: 1;
     min-width: 2.25rem;
-  }
-}
-@media (max-width: 479px) {
-  .platform-toggle .control-toggle svg {
-    display: none;
-  }
-  .platform-toggle .control-toggle {
     padding-inline: 0.25rem;
   }
 }

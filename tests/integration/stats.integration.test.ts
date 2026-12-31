@@ -60,8 +60,9 @@ integration("PostgreSQL statistics queries", () => {
       )
       await client.query(`INSERT INTO video_details(pk_id, platform, platform_video_id, creator_username)
         VALUES (998080, 'tiktok', '998080', '@Demo'), (998081, 'instagram', 'reel', 'demo'),
-          (998083, 'x', '1987654321098765432', 'excluded')`)
-      // X would add a third streak day, a winning creator, inline sends and
+          (998083, 'x', '1987654321098765432', 'excluded'),
+          (998084, 'pinterest', '1098245059138853643', 'excluded')`)
+      // X and Pinterest would add a third streak day, a winning creator, inline sends and
       // a popular video. Account 998082 has only X until the inline test.
       await client.query(
         `INSERT INTO videos(user_id, video_details_id, downloaded_at, shared_link, media_kind, delivery_surface)
@@ -72,6 +73,8 @@ integration("PostgreSQL statistics queries", () => {
           (998080, 998083, $1::bigint + 172800, 'x mixed', 'video', 'inline'),
           (998080, 998083, $1::bigint + 172801, 'x repeat', 'video', 'chat'),
           (998080, 998083, $1::bigint + 172802, 'x album', 'images', 'chat'),
+          (998080, 998084, $1::bigint + 172804, 'pin album', 'images', 'inline'),
+          (998080, 998084, $1::bigint + 172805, 'pin video', 'video', 'chat'),
           (998082, 998083, $1::bigint + 172803, 'x only', 'video', 'inline'),
           (998080, 998080, NULL, 'undated', 'video', 'chat'),
           (998081, 998080, $1, 'another account', 'video', 'chat')`,
@@ -945,10 +948,10 @@ integration("PostgreSQL statistics queries", () => {
         "utf8"
       )
     )
-    // Model the bot's X migration without editing the frozen release fixture.
+    // Model the bot's Pinterest migration without editing the frozen release fixture.
     await pool.query(`ALTER TABLE public.video_details
       DROP CONSTRAINT video_details_platform_check,
-      ADD CONSTRAINT video_details_platform_check CHECK (platform IN ('tiktok', 'instagram', 'x'))`)
+      ADD CONSTRAINT video_details_platform_check CHECK (platform IN ('tiktok', 'instagram', 'x', 'pinterest'))`)
     await pool.query(
       `INSERT INTO users (user_id, registered_at, lang, link, file_mode) VALUES
        (1, $1, 'en', 'alpha', TRUE),
@@ -1124,7 +1127,8 @@ integration("PostgreSQL statistics queries", () => {
       )
       await client.query(`INSERT INTO video_details(pk_id, platform, platform_video_id) VALUES
         (998100, 'tiktok', 'platform-tiktok'), (998101, 'instagram', 'platform-instagram'),
-        (998102, 'x', '1987654321098765432'), (998103, 'x', '1987654321098765433')`)
+        (998102, 'x', '1987654321098765432'), (998103, 'x', '1987654321098765433'),
+        (998104, 'pinterest', '1098245059138853643'), (998105, 'pinterest', '858146904010573850')`)
       await client.query(`UPDATE video_details SET
         canonical_link = 'https://twitter.com/demo/status/1987654321098765432/photo/1?ref=abc',
         views_display = '1.2M', likes_display = '23K', telegram_bot_id = 123,
@@ -1142,11 +1146,26 @@ integration("PostgreSQL statistics queries", () => {
         (998100, 998102, $1 - 41, 'https://x.com/demo/status/1987654321098765432', 'video', 'inline', FALSE),
         (-998100, 998102, $1 - 42, 'https://x.com/demo/status/1987654321098765432', 'video', 'chat', TRUE),
         (998100, 998103, $1 - 43, 'https://x.com/demo/status/1987654321098765433', 'images', 'chat', FALSE),
+        (998100, 998104, $1 - 44, 'https://pin.it/3vYQ7zmM5', 'video', 'inline', FALSE),
+        (-998100, 998105, $1 - 45, 'https://www.pinterest.com/pin/858146904010573850/', 'images', 'chat', TRUE),
         (998100, NULL, $1 - 50, 'https://www.tiktok.com/@legacy/video/123', 'video', 'chat', TRUE),
         (0, 998100, $1 - 60, 'https://example.test/zero-chat', 'video', 'chat', TRUE),
         (998100, 998101, $1, 'https://example.test/unfinished', 'video', 'chat', TRUE)`,
         [end]
       )
+      const pins = await getUserDownloadsRaw("998100", 1, 20, db, {
+        platform: "pinterest",
+        mediaKind: "all",
+        discovery: "all",
+        sort: "newest",
+      })
+      expect(pins.total).toBe("1")
+      expect(pins.items[0]).toMatchObject({
+        platform: "pinterest",
+        videoId: "1098245059138853643",
+        canonicalUrl: "https://www.pinterest.com/pin/1098245059138853643/",
+        sharedLink: "https://pin.it/3vYQ7zmM5",
+      })
       const history = await getUserDownloadsRaw("998100", 1, 20, db, {
         platform: "x",
         mediaKind: "all",
@@ -1210,6 +1229,32 @@ integration("PostgreSQL statistics queries", () => {
           cacheHits: "2",
         })
         expect(instagram.music).toEqual({ total: "0", uniqueUsers: "0" })
+        const pinterest = await getPlatformStatsBreakdownRaw(
+          "all",
+          range,
+          "pinterest",
+          db
+        )
+        expect(pinterest.downloads).toEqual({
+          total: "2",
+          uniqueUsers: "2",
+          images: "1",
+          uniqueImageUsers: "1",
+          cacheHits: "1",
+        })
+        expect(pinterest.music).toEqual({ total: "0", uniqueUsers: "0" })
+        expect(
+          (await getPlatformStatsBreakdownRaw("groups", range, "pinterest", db))
+            .downloads.images
+        ).toBe("1")
+        const pins = await getPopularVideosRaw(1, db, range, "pinterest")
+        expect(pins.items).toMatchObject([
+          {
+            platform: "pinterest",
+            videoId: "1098245059138853643",
+            uniqueChats: "1",
+          },
+        ])
         const x = await getPlatformStatsBreakdownRaw("all", range, "x", db)
         expect(x.downloads).toEqual({
           total: "3",
@@ -1248,7 +1293,8 @@ integration("PostgreSQL statistics queries", () => {
         expect(BigInt(aggregate.downloads.total)).toBeGreaterThan(
           BigInt(tiktok.downloads.total) +
             BigInt(instagram.downloads.total) +
-            BigInt(x.downloads.total)
+            BigInt(x.downloads.total) +
+            BigInt(pinterest.downloads.total)
         )
         const privateUsers = await getPlatformStatsBreakdownRaw(
           "users",
@@ -1377,7 +1423,7 @@ integration("PostgreSQL statistics queries", () => {
     try {
       await client.query("BEGIN")
       await client.query(`
-        DELETE FROM tt_stats_cache.platform_breakdown WHERE platform = 'x';
+        DELETE FROM tt_stats_cache.platform_breakdown WHERE platform IN ('x', 'pinterest');
         ALTER TABLE tt_stats_cache.platform_breakdown
           DROP CONSTRAINT platform_breakdown_platform_check,
           ADD CHECK (platform IN ('tiktok', 'instagram'));
@@ -1392,19 +1438,23 @@ integration("PostgreSQL statistics queries", () => {
       await client.query(`
         INSERT INTO tt_stats_cache.platform_breakdown
           (scope, range, platform, chats, downloads, download_users, images, image_users, music, music_users)
-          VALUES ('all', '24h', 'x', 1, 1, 1, 0, 0, 0, 0);
+          VALUES ('all', '24h', 'x', 1, 1, 1, 0, 0, 0, 0), ('all', '24h', 'pinterest', 1, 1, 1, 0, 0, 0, 0);
         INSERT INTO tt_stats_cache.popular_videos
           (platform, position, download_id, shared_link, downloads, unique_chats)
-          VALUES ('x', 1, 998105, 'new', 1, 1);
+          VALUES ('x', 1, 998105, 'new', 1, 1), ('pinterest', 1, 998106, 'new pin', 1, 1);
       `)
       await client.query(definitions)
       expect(
         (
           await client.query(
-            "SELECT platform FROM tt_stats_cache.popular_videos WHERE download_id IN (998104, 998105) ORDER BY platform"
+            "SELECT platform FROM tt_stats_cache.popular_videos WHERE download_id IN (998104, 998105, 998106) ORDER BY platform"
           )
         ).rows
-      ).toEqual([{ platform: "instagram" }, { platform: "x" }])
+      ).toEqual([
+        { platform: "instagram" },
+        { platform: "pinterest" },
+        { platform: "x" },
+      ])
       expect(
         (
           await client.query(
@@ -1746,7 +1796,7 @@ integration("PostgreSQL statistics queries", () => {
       ).toBe(true)
       // Old snapshots must not restore legacy public media or stale rankings.
       await client.query(
-        "UPDATE tt_stats_cache.popular_videos_metadata SET ranking_version = 5"
+        "UPDATE tt_stats_cache.popular_videos_metadata SET ranking_version = 6"
       )
       await expect(getPopularVideosRaw(1, db)).rejects.toMatchObject({
         kind: "snapshotsMissing",

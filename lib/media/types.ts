@@ -1,6 +1,6 @@
 import type { DownloadPlatform, StatsRange } from "@/lib/stats/types"
 
-export const POPULAR_RANKING_VERSION = 6
+export const POPULAR_RANKING_VERSION = 7
 
 export interface DownloadMedia {
   items: {

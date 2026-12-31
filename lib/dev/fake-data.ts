@@ -142,7 +142,7 @@ for (const [repeat, original] of [
     cacheHit,
   }
 }
-// X downloads appear in history and rankings, outside the Wrapped sample.
+// X and Pinterest downloads appear in history and rankings, outside the Wrapped sample.
 const xDownloads = (["video", "images"] as const).map((mediaKind, index) => {
   const videoId = String(1950259395432239395n + BigInt(index))
   return {
@@ -162,7 +162,33 @@ const xDownloads = (["video", "images"] as const).map((mediaKind, index) => {
     isFirstDownloader: index === 0,
   }
 })
-const historyDownloads: UserDownload[] = [...fakeDownloads, ...xDownloads]
+const pinterestDownloads = (["video", "images"] as const).map(
+  (mediaKind, index) => {
+    const videoId = index === 0 ? "1098245059138853643" : "858146904010573850"
+    const canonicalUrl = `https://www.pinterest.com/pin/${videoId}/`
+    return {
+      platform: "pinterest" as const,
+      videoId,
+      mediaKind,
+      canonicalUrl,
+      sharedLink: index === 0 ? "https://pin.it/3vYQ7zmM5" : canonicalUrl,
+      viewsDisplay: index === 0 ? "184K" : null,
+      likesDisplay: index === 0 ? "1.9K" : null,
+      id: String(8900 - index),
+      downloadedAt: FAKE_NOW_EPOCH - (10 + index) * 14_417 - 60,
+      cacheHit: index === 0,
+      videoDetailsId: String(110 + index),
+      hasSavedMedia: true,
+      otherUniqueChats: "2",
+      isFirstDownloader: index === 0,
+    }
+  }
+)
+const historyDownloads: UserDownload[] = [
+  ...fakeDownloads,
+  ...xDownloads,
+  ...pinterestDownloads,
+]
 
 const fakePost = (item: UserDownload) =>
   item.mediaKind === "audio"
@@ -187,8 +213,13 @@ export function getFakePopularVideos(
         index
   )
   const scale = { "24h": 0.1, "7d": 0.3, "31d": 0.6, all: 1 }[range]
-  const items = Array.from({ length: 26 }, (_, index) => {
-    const source = index === 7 ? xDownloads[0] : linked[index]
+  const items = Array.from({ length: 27 }, (_, index) => {
+    const source =
+      index === 7
+        ? xDownloads[0]
+        : index === 8
+          ? pinterestDownloads[0]
+          : linked[index]
     const instagram = index % 5 === 4
     const videoId = instagram
       ? `DEMO_TOP_REEL_${String(index + 1).padStart(2, "0")}`
@@ -243,7 +274,13 @@ export function getFakeStatsBreakdown(
   range: StatsRange,
   platform: DownloadPlatform = "all"
 ): StatsBreakdown {
-  const share = { all: 1, tiktok: 0.72, instagram: 0.23, x: 0.04 }[platform]
+  const share = {
+    all: 1,
+    tiktok: 0.72,
+    instagram: 0.22,
+    x: 0.04,
+    pinterest: 0.01,
+  }[platform]
   const hasMusic = platform === "all" || platform === "tiktok"
   const count = (base: number) => scaledCount(base * share, scope, range)
   return {

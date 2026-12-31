@@ -136,6 +136,18 @@ test("top videos rank each platform separately and mark every video's platform",
     "X"
   )
   await platforms
+    .getByRole("button", { name: "Pinterest", exact: true })
+    .click()
+  await expect(page).toHaveURL(/platform=pinterest/)
+  await expect(
+    page.getByText("Top 1,000 Pinterest videos", { exact: true })
+  ).toBeVisible()
+  await expect(rows).toHaveCount(2)
+  await expect(rows.nth(1)).toContainText("1098245059138853643")
+  await expect(
+    rows.nth(1).locator('[data-platform="pinterest"]')
+  ).toHaveAttribute("title", "Pinterest")
+  await platforms
     .getByRole("button", { name: "All platforms", exact: true })
     .click()
   await expect(page).not.toHaveURL(/platform=/)
@@ -253,6 +265,41 @@ test("profile history filters by platform and Popular lists each post once", asy
     path: testInfo.outputPath("profile-popular-tiktok.png"),
     fullPage: true,
   })
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  ).toBe(true)
+})
+
+test("Pinterest history keeps Pin IDs, short shares and optional counts", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await loginAsAdmin(context, baseURL!)
+  await open(page, "/dashboard/me?platform=pinterest")
+  const history = page.getByRole("list", {
+    name: "Download history",
+    exact: true,
+  })
+  const rows = history.getByRole("listitem")
+  await expect(rows).toHaveCount(2)
+  await expect(history.locator('[data-platform="pinterest"]')).toHaveCount(2)
+  await expect(rows.first()).toContainText("184K")
+  await expect(rows.first()).toContainText("1.9K")
+  await expect(
+    rows.first().getByRole("link", { name: "1098245059138853643" })
+  ).toHaveAttribute(
+    "href",
+    "https://www.pinterest.com/pin/1098245059138853643/"
+  )
+  await expect(rows.first().locator(".download-share-link")).toHaveAttribute(
+    "href",
+    "https://pin.it/3vYQ7zmM5"
+  )
+  await expect(rows.last()).toContainText("Photo or album")
+  await expect(rows.last().locator(".download-engagement")).toHaveCount(0)
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth
